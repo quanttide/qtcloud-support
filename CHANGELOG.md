@@ -12,6 +12,7 @@
 
 ### Changed
 - 定位改为「库存」：本仓是内部工作台，用户是内部支持人员；外部客户面归 `qtsupport`（货架）。`docs/dev-guide` 客户端分端表由 studio（B 端）/ lite（C 端）改为内部/外部两侧，`docs/user-guide` 与 `README` 同步
+- `deploy-lite.yml` 与 `deploy-site.yml` 各用独立 OSS state（`qtcloud-support/{lite,site}` 两条 key 未拆开前共用一条，两条流水线并发 apply 会互相覆盖对方新建的资源记录，导致下次 apply 报 `DomainAlreadyExist`）
 - 清理 2024 年模板占位内容（示例章节、JupyterBook 文档站配置与发布流水线），重置为应用仓库骨架
 
 ## [0.2.0] - 2023-12-15
