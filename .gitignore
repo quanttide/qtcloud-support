@@ -1,3 +1,11 @@
 _build/
 .vscode/
 .idea/
+
+# Terraform 本地缓存（state 在 OSS 远程）
+manifests/terraform/.terraform/
+manifests/terraform/.terraform.lock.hcl
+
+# Node（src/site、src/lite、src/studio）
+node_modules/
+dist/

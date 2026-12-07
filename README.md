@@ -6,9 +6,22 @@
 
 ```
 src/studio/       # 内部工作台（Flutter Web：问答 / 工单 / 知识库）
+src/site/         # 对外展示站（React + Vite：讲清「问题 → 解决方案」）
+src/lite/         # 内部轻端（React + Vite：工单清单 + 日志四栏位）
 docs/user-guide/  # 使用方式
 docs/dev-guide/   # 开发原则与路线
 ```
+
+## 发布
+
+按 scope 打 tag 触发对应流水线，构建 → OSS 桶 → CDN：
+
+| tag | 工作流 | 桶 / CDN |
+|---|---|---|
+| `site/*` | `deploy-site.yml` | `qtcloud-support-site` / `support.cloud.quanttide.com` |
+| `lite/*` | `deploy-lite.yml` | `qtcloud-support-lite` / `lite.support.cloud.quanttide.com` |
+
+版本号由用户定；IaC 见 `manifests/terraform/`。
 
 ## 关联仓库
 

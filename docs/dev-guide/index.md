@@ -62,6 +62,8 @@ MVP 范围（工单 + 日志 + 站内确认）的硬规矩，每条带 code revi
 
 ```
 src/studio/       # 内部工作台（Flutter Web）
+src/site/         # 对外展示站（React + Vite）
+src/lite/         # 内部轻端（React + Vite）
 docs/user-guide/  # 用户指南——预期使用方式
 docs/dev-guide/   # 本文档——开发原则与路线
 ```
@@ -70,4 +72,4 @@ docs/dev-guide/   # 本文档——开发原则与路线
 
 ## 当前状态与下一步
 
-studio 已有骨架（问答 / 工单 / 知识库四屏，种子数据为 journal 案例快照）。下一步仍是实现最小闭环（资产库先以最简形态存在——哪怕只是一组结构化文档，能被 AI 检索和写入即可），在真实客户问题上验证循环。
+studio 已有骨架（问答 / 工单 / 知识库四屏，种子数据为 journal 案例快照）；site（对外展示）与 lite（内部轻端）骨架就位，按 `site/*` / `lite/*` tag 发布到 `support.cloud.quanttide.com` 与 `lite.support.cloud.quanttide.com`。下一步仍是实现最小闭环（资产库先以最简形态存在——哪怕只是一组结构化文档，能被 AI 检索和写入即可），在真实客户问题上验证循环。
