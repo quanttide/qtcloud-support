@@ -26,17 +26,17 @@ class Solution {
   int reuse;
 
   factory Solution.fromJson(Map<String, dynamic> json) => Solution(
-        id: json['id'] as String,
-        biz: json['biz'] as String,
-        type: json['type'] as String,
-        title: json['title'] as String,
-        scene: json['scene'] as String,
-        answer: json['answer'] as String,
-        src: json['src'] as String,
-        escalate: (json['escalate'] as List<dynamic>).cast<String>(),
-        trigger: (json['trigger'] as List<dynamic>).cast<String>(),
-        reuse: (json['reuse'] as num?)?.toInt() ?? 0,
-      );
+    id: json['id'] as String,
+    biz: json['biz'] as String,
+    type: json['type'] as String,
+    title: json['title'] as String,
+    scene: json['scene'] as String,
+    answer: json['answer'] as String,
+    src: json['src'] as String,
+    escalate: (json['escalate'] as List<dynamic>).cast<String>(),
+    trigger: (json['trigger'] as List<dynamic>).cast<String>(),
+    reuse: (json['reuse'] as num?)?.toInt() ?? 0,
+  );
 }
 
 /// 工单：一次客户问题的提出与解答（对齐 GitHub Issue 的评论流语义）。
@@ -65,13 +65,13 @@ class SupportCase {
   final String mapped;
 
   factory SupportCase.fromJson(Map<String, dynamic> json) => SupportCase(
-        no: json['no'] as String,
-        title: json['title'] as String,
-        customer: json['customer'] as String,
-        q: json['q'] as String,
-        a: json['a'] as String,
-        status: json['status'] as String,
-        distill: json['distill'] as String,
-        mapped: json['mapped'] as String,
-      );
+    no: json['no'] as String,
+    title: json['title'] as String,
+    customer: json['customer'] as String,
+    q: json['q'] as String,
+    a: json['a'] as String,
+    status: json['status'] as String,
+    distill: json['distill'] as String,
+    mapped: json['mapped'] as String,
+  );
 }

@@ -47,16 +47,28 @@ class _TicketCard extends StatelessWidget {
                 Expanded(
                   child: Text(
                     '${c.no} · ${c.title}',
-                    style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 15,
+                    ),
                   ),
                 ),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 2,
+                  ),
                   decoration: BoxDecoration(
                     color: Colors.green.shade50,
                     borderRadius: BorderRadius.circular(999),
                   ),
-                  child: Text(c.status, style: TextStyle(fontSize: 12, color: Colors.green.shade800)),
+                  child: Text(
+                    c.status,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Colors.green.shade800,
+                    ),
+                  ),
                 ),
               ],
             ),

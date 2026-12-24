@@ -1,6 +1,6 @@
 # ROADMAP — qtcloud-support studio
 
-当前版本 `0.1.0+1`（pubspec）：Flutter Web 工作台骨架，四屏（问答 / 工单 / 知识库 + 概览入口），数据是本机种子（`lib/data/seed_loader.dart`）。**构建产物未上线**：没有站点桶与发版流水线，也没有 `studio/v*` tag。
+当前版本 `0.1.0-alpha.1+1`（pubspec，对应 `studio/v0.1.0-alpha.1`）：Flutter Web 工作台骨架，四屏（问答 / 工单 / 知识库 + 概览入口），数据是本机种子（`lib/data/seed_loader.dart`）。已首次上线到 `studio.support.cloud.quanttide.com`（整站 no-cache、根路径改写只做 `^/$`），接口尚未接入。
 
 studio 是**写面的界面**：三个板块的日常操作在这里发生；接口一方在 provider，数据只走接口，不读本机种子。
 
@@ -11,8 +11,8 @@ studio 是**写面的界面**：三个板块的日常操作在这里发生；接
 - [ ] 问答屏：从确认过的日志提炼条目、编辑适用条件、上架 / 撤下、修订（修订即顶替，界面不并列两版、不给「挑历史版本」入口）
 - [ ] 服务蓝图屏：读 `/blueprint` 展示阶段 × 四泳道、挂载问答与缺口；第一版只读，不做图上编辑
 - [ ] 结局与状态不要警示色：四格同样式同权重
-- [ ] 首次上线：`flutter create . --platforms web` 补 web 平台文件、`flutter build web --release --dart-define=<基址>`、建站点桶与 `deploy-studio.yml`（CDN 整站 no-cache，根路径改写只做 `^/$`）
-- [ ] `flutter analyze` 与 `flutter test` 全绿（CI 的 flutter 版本钉死）
+- [x] 首次上线（`studio/v0.1.0-alpha.1`）：web 平台文件就位、`flutter build web --release --dart-define=<基址>`、站点桶与 `deploy-studio.yml`（CDN 整站 no-cache，根路径改写只做 `^/$`）
+- [x] `dart format`、`flutter analyze` 与 `flutter test` 全绿（CI 的 flutter 版本钉死 3.44.9）
 
 ## 待定
 

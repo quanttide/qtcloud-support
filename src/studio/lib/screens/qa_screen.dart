@@ -62,18 +62,22 @@ class _QaScreenState extends State<QaScreen> {
       if (r.isHit) {
         _ai += 1;
         final s = r.solution!;
-        _messages.add(_Msg(
-          _MsgKind.ai,
-          s.answer,
-          extra: '来源：${s.src} · 命中复用次数 ${s.reuse}',
-        ));
+        _messages.add(
+          _Msg(_MsgKind.ai, s.answer, extra: '来源：${s.src} · 命中复用次数 ${s.reuse}'),
+        );
       } else if (r.noHit) {
         _human += 1;
-        _messages.add(const _Msg(_MsgKind.human, '未命中任何 Solution 条目，等待支持人员应答。'));
+        _messages.add(
+          const _Msg(_MsgKind.human, '未命中任何 Solution 条目，等待支持人员应答。'),
+        );
       } else {
         _human += 1;
-        _messages.add(_Msg(_MsgKind.human, '命中升级判据「${r.escalatedReason}」，等待支持人员应答。'));
-        _messages.add(_Msg(_MsgKind.sys, '已引用候选 Solution ${r.solution!.id} 作为人工应答的上下文。'));
+        _messages.add(
+          _Msg(_MsgKind.human, '命中升级判据「${r.escalatedReason}」，等待支持人员应答。'),
+        );
+        _messages.add(
+          _Msg(_MsgKind.sys, '已引用候选 Solution ${r.solution!.id} 作为人工应答的上下文。'),
+        );
       }
     });
     _controller.clear();
@@ -153,7 +157,11 @@ class _QaScreenState extends State<QaScreen> {
 }
 
 class _Stat extends StatelessWidget {
-  const _Stat({required this.label, required this.value, this.highlight = false});
+  const _Stat({
+    required this.label,
+    required this.value,
+    this.highlight = false,
+  });
 
   final String label;
   final String value;
@@ -186,7 +194,9 @@ class _Bubble extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final align = msg.kind == _MsgKind.user ? CrossAxisAlignment.end : CrossAxisAlignment.start;
+    final align = msg.kind == _MsgKind.user
+        ? CrossAxisAlignment.end
+        : CrossAxisAlignment.start;
     Color? bg;
     Color? fg;
     String? roleTag;
@@ -215,7 +225,9 @@ class _Bubble extends StatelessWidget {
               child: Text(
                 roleTag,
                 style: theme.textTheme.labelSmall?.copyWith(
-                  color: msg.kind == _MsgKind.human ? Colors.orange.shade800 : theme.colorScheme.outline,
+                  color: msg.kind == _MsgKind.human
+                      ? Colors.orange.shade800
+                      : theme.colorScheme.outline,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -235,7 +247,9 @@ class _Bubble extends StatelessWidget {
                     data: msg.content,
                     selectable: true,
                     styleSheet: MarkdownStyleSheet.fromTheme(theme).copyWith(
-                      p: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurface),
+                      p: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurface,
+                      ),
                     ),
                   )
                 : Text(

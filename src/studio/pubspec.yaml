@@ -2,7 +2,7 @@ name: qtcloud_support_studio
 description: "量潮客户支持云 Studio：问答 / 工单 / 知识库（原型，种子数据在 assets/data）"
 publish_to: 'none'
 
-version: 0.1.0+1
+version: 0.1.0-alpha.1+1
 
 environment:
   sdk: ^3.12.2

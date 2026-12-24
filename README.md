@@ -25,7 +25,7 @@ docs/api-references/cli.md       # 命令行参考（骨架命令、共享凭据
 |---|---|---|---|
 | site | `src/site` | `site/v*` | `https://support.cloud.quanttide.com` |
 | lite | `src/lite` | `lite/v*` | `https://lite.support.cloud.quanttide.com`（内部轻端） |
-| studio | `src/studio` | `studio/v*` | Flutter Web 内部工作台（构建产物未上线） |
+| studio | `src/studio` | `studio/v*` | `https://studio.support.cloud.quanttide.com`（Flutter Web 内部工作台） |
 | cli | `src/cli` | `cli/v*` | 命令行 `qtcloud-support` |
 | provider | `src/provider` | `provider/v*` | `https://api.quanttide.com/qtcloud-support` |
 
@@ -39,6 +39,7 @@ provider 与 cli 本版只立骨架：服务端只有 `/healthz`、`/version`、
 |---|---|---|
 | `site/*` | `deploy-site.yml` | `qtcloud-support-site` / `support.cloud.quanttide.com` |
 | `lite/*` | `deploy-lite.yml` | `qtcloud-support-lite` / `lite.support.cloud.quanttide.com` |
+| `studio/*` | `deploy-studio.yml` | `qtcloud-support-studio` / `studio.support.cloud.quanttide.com`（整站 no-cache，状态键 `qtcloud-support/studio.tfstate`） |
 | `provider/*` | `deploy-provider.yml` | 镜像 `qtcloud-support-provider` → FC 函数 `qtcloud-support-prod`（状态键 `qtcloud-support/provider.tfstate`） |
 | `cli/*` | `release-cli.yml` | GitHub Release 三平台二进制 + crates.io `qtcloud-support-cli` |
 | `docs/*` | `deploy-docs.yml` | `qtcloud-support-docs` / `docs.support.cloud.quanttide.com` |

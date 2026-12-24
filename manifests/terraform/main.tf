@@ -39,6 +39,12 @@ variable "oss_docs_bucket" {
   default     = "qtcloud-support-docs"
 }
 
+variable "oss_studio_bucket_name" {
+  description = "内部工作台 studio 桶名（OSS 全局唯一；静态网站模式）"
+  type        = string
+  default     = "qtcloud-support-studio"
+}
+
 # ── provider（服务端端位）需要的变量 ────────────────────────────────
 
 variable "image" {

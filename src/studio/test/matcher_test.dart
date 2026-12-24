@@ -2,24 +2,31 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:qtcloud_support_studio/data/matcher.dart';
 import 'package:qtcloud_support_studio/data/models.dart';
 
-Solution _s(String id, List<String> trigger, List<String> escalate,
-        {String answer = ''}) =>
-    Solution(
-      id: id,
-      biz: 'qtclass',
-      type: 'FAQ',
-      title: id,
-      scene: '',
-      answer: answer,
-      src: 'journal/test#案例一',
-      trigger: trigger,
-      escalate: escalate,
-    );
+Solution _s(
+  String id,
+  List<String> trigger,
+  List<String> escalate, {
+  String answer = '',
+}) => Solution(
+  id: id,
+  biz: 'qtclass',
+  type: 'FAQ',
+  title: id,
+  scene: '',
+  answer: answer,
+  src: 'journal/test#案例一',
+  trigger: trigger,
+  escalate: escalate,
+);
 
 void main() {
   final solutions = [
-    _s('voucher-usage', ['代金券', '券', '一对一'], ['定制合同', '兑换纠纷', '过期争议'],
-        answer: '群内沟通不消耗代金券——群内提问免费'),
+    _s(
+      'voucher-usage',
+      ['代金券', '券', '一对一'],
+      ['定制合同', '兑换纠纷', '过期争议'],
+      answer: '群内沟通不消耗代金券——群内提问免费',
+    ),
     _s('rank-progress', ['职级', '晋升', '定档'], ['结果有异议', '人事']),
     _s('business-info', ['商务', '渠道'], ['报价', '合同']),
   ];

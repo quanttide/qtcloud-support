@@ -22,9 +22,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('量潮客户支持云 · Studio'),
-      ),
+      appBar: AppBar(title: const Text('量潮客户支持云 · Studio')),
       body: Row(
         children: [
           NavigationRail(

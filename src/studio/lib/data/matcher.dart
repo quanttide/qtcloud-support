@@ -3,15 +3,13 @@ import 'models.dart';
 /// 第一级自动应答的检索匹配（实验室原型逻辑的 Dart 移植）。
 /// 原则：升级是安全方向——宁可转人工，不乱答。
 class AnswerResult {
-  const AnswerResult.hit(this.solution)
-      : escalatedReason = null,
-        noHit = false;
+  const AnswerResult.hit(this.solution) : escalatedReason = null, noHit = false;
   const AnswerResult.escalated(this.solution, this.escalatedReason)
-      : noHit = false;
+    : noHit = false;
   const AnswerResult.noHit()
-      : solution = null,
-        escalatedReason = null,
-        noHit = true;
+    : solution = null,
+      escalatedReason = null,
+      noHit = true;
 
   final Solution? solution;
   final String? escalatedReason;
@@ -22,17 +20,18 @@ class AnswerResult {
 
 final RegExp _splitRe = RegExp(r'[\s，。？、,.?!：:；;（）()【】\[\]“”‘’\-—/]+');
 
-List<String> _splitWords(String q) => q
-    .toLowerCase()
-    .split(_splitRe)
-    .where((w) => w.length >= 2)
-    .toList();
+List<String> _splitWords(String q) =>
+    q.toLowerCase().split(_splitRe).where((w) => w.length >= 2).toList();
 
 int _score(String q, Solution s) {
   final ql = q.toLowerCase();
   var sc = 0;
   final body =
-      (s.title + s.scene + s.answer + s.escalate.join(' ') + s.trigger.join(' '))
+      (s.title +
+              s.scene +
+              s.answer +
+              s.escalate.join(' ') +
+              s.trigger.join(' '))
           .toLowerCase();
   for (final k in s.trigger) {
     if (ql.contains(k.toLowerCase())) sc += 3;

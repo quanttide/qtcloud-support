@@ -1,0 +1,189 @@
+# 发布 studio：一个文件管两件事（对齐家族的 deploy-studio.yml 模式）：
+#   - 推分支 / 提 PR → 只跑质量门禁（dart format + flutter analyze + flutter test），不部署
+#   - 推 studio/* tag（如 studio/v0.1.0-alpha.1）→ 门禁与版本一致后，
+#     Terraform 只 apply studio 资源，构建 Flutter Web 产物，整站 no-cache 上传 OSS 桶
+#     qtcloud-support-studio 并刷新 CDN（studio.support.cloud.quanttide.com）
+#
+# 状态：独立 OSS state（qtcloud-support/studio.tfstate），与 site / lite / provider / docs
+# 并发部署不互相覆盖资源记录。
+#
+# 缓存：Flutter Web 的 main.dart.js 文件名不带内容哈希，整站一律 no-cache——
+# 否则发版后浏览器仍跑旧壳，线上看不出更新（对齐 src/studio/ROADMAP.md 验收判据）。
+#
+# 证书：首次部署只建桶 / CDN / DNS；acme.sh 签发单域名证书并绑定 CDN 后，
+# 再单独 apply studio_https_force（本 workflow 不含该资源）。
+#
+# 所需 secrets（org 级）：ALIYUN_ACCESS_KEY_ID / ALIYUN_ACCESS_KEY_SECRET
+
+name: Deploy Studio
+
+on:
+  push:
+    branches:
+      - '**'
+    tags:
+      - 'studio/**'
+  pull_request:
+    paths:
+      - 'src/studio/**'
+      - '.github/workflows/deploy-studio.yml'
+
+# 按 ref 分组：分支上的门禁不会把正在跑的发布干掉
+concurrency:
+  group: deploy-studio-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  OSS_BUCKET: qtcloud-support-studio
+  OSS_ENDPOINT: oss-cn-hangzhou.aliyuncs.com
+  CDN_DOMAIN: studio.support.cloud.quanttide.com
+  TF_STATE_BUCKET: quanttide-terraform-state
+  TF_STATE_KEY: qtcloud-support/studio.tfstate
+  TF_VAR_region: cn-hangzhou
+  TF_VAR_environment: prod
+  FLUTTER_VERSION: '3.44.9'
+
+jobs:
+  quality-gates:
+    name: Quality Gates
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src/studio
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Pub get
+        run: flutter pub get
+
+      - name: Format
+        run: dart format --set-exit-if-changed --output=none .
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Test
+        run: flutter test
+
+      # tag、pubspec、CHANGELOG 三处对不上就别发
+      - name: Check tag / pubspec / CHANGELOG agree
+        if: startsWith(github.ref, 'refs/tags/studio/')
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          VERSION="${RELEASE_TAG#studio/v}"
+          test -n "$VERSION" || { echo "expected studio/vX.Y.Z, got $RELEASE_TAG" >&2; exit 1; }
+          grep -Fq "version: $VERSION" pubspec.yaml
+          grep -Fq "## [$VERSION]" CHANGELOG.md
+
+  terraform:
+    name: Terraform Apply
+    needs: quality-gates
+    if: startsWith(github.ref, 'refs/tags/studio/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      ALICLOUD_ACCESS_KEY: ${{ secrets.ALIYUN_ACCESS_KEY_ID }}
+      ALICLOUD_SECRET_KEY: ${{ secrets.ALIYUN_ACCESS_KEY_SECRET }}
+      # studio 不建 FC，但同一 root 的变量仍要赋值；target 不触及 provider 资源
+      TF_VAR_image: unused-by-studio
+      TF_VAR_oss_access_key_id: ${{ secrets.ALIYUN_ACCESS_KEY_ID }}
+      TF_VAR_oss_access_key_secret: ${{ secrets.ALIYUN_ACCESS_KEY_SECRET }}
+      TF_STUDIO_TARGETS: >-
+        -target=alicloud_oss_bucket.studio
+        -target=alicloud_cdn_domain_new.studio
+        -target=alicloud_cdn_domain_config.studio_private_back
+        -target=alicloud_cdn_domain_config.studio_root_rewrite
+        -target=alicloud_alidns_record.studio
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: '1.15.8'
+
+      - name: Terraform Init
+        working-directory: manifests/terraform
+        run: |
+          terraform init -input=false \
+            -backend-config="bucket=${{ env.TF_STATE_BUCKET }}" \
+            -backend-config="key=${{ env.TF_STATE_KEY }}" \
+            -backend-config="region=${{ env.TF_VAR_region }}"
+
+      - name: Terraform Validate
+        working-directory: manifests/terraform
+        run: terraform validate -no-color
+
+      - name: Terraform Plan
+        working-directory: manifests/terraform
+        run: terraform plan -input=false -no-color ${{ env.TF_STUDIO_TARGETS }} -out=tfplan
+
+      - name: Terraform Apply
+        working-directory: manifests/terraform
+        run: terraform apply -input=false -no-color tfplan
+
+  build-and-deploy:
+    name: Build Flutter Web & Deploy to OSS
+    needs: terraform
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Pub get
+        working-directory: src/studio
+        run: flutter pub get
+
+      # --no-web-resources-cdn：CanvasKit 用仓内本地 canvaskit/，不从 gstatic 拉
+      # 接口基址构建期注入（接 provider 后读；默认线上网关地址）
+      - name: Build Web
+        working-directory: src/studio
+        run: |
+          flutter build web --release --no-web-resources-cdn \
+            --dart-define=QTCLOUD_SUPPORT_API_BASE=${{ vars.QTCLOUD_SUPPORT_API_BASE || 'https://api.quanttide.com/qtcloud-support' }}
+
+      - name: Setup ossutil
+        uses: manyuanrong/setup-ossutil@v3.0
+        with:
+          endpoint: ${{ env.OSS_ENDPOINT }}
+          access-key-id: ${{ secrets.ALIYUN_ACCESS_KEY_ID }}
+          access-key-secret: ${{ secrets.ALIYUN_ACCESS_KEY_SECRET }}
+
+      - name: Upload Web to OSS（整站 no-cache）
+        working-directory: src/studio
+        run: ossutil cp build/web/ oss://${{ env.OSS_BUCKET }}/ -r -f --meta "Cache-Control:no-cache"
+
+      - name: Refresh CDN
+        run: |
+          pip install aliyun-python-sdk-cdn
+          python -c "
+          from aliyunsdkcore.client import AcsClient
+          from aliyunsdkcdn.request.v20180510.RefreshObjectCachesRequest import RefreshObjectCachesRequest
+          import os
+          cli = AcsClient(os.environ['ALIYUN_ACCESS_KEY_ID'], os.environ['ALIYUN_ACCESS_KEY_SECRET'], 'cn-hangzhou')
+          req = RefreshObjectCachesRequest()
+          req.set_ObjectPath('https://${{ env.CDN_DOMAIN }}/')
+          req.set_ObjectType('Directory')
+          cli.do_action_with_exception(req)
+          "
+        env:
+          ALIYUN_ACCESS_KEY_ID: ${{ secrets.ALIYUN_ACCESS_KEY_ID }}
+          ALIYUN_ACCESS_KEY_SECRET: ${{ secrets.ALIYUN_ACCESS_KEY_SECRET }}

@@ -38,15 +38,24 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
                     border: Border.all(
-                      color: active ? Theme.of(context).colorScheme.primary : Theme.of(context).dividerColor,
+                      color: active
+                          ? Theme.of(context).colorScheme.primary
+                          : Theme.of(context).dividerColor,
                     ),
                     borderRadius: BorderRadius.circular(8),
-                    color: active ? Theme.of(context).colorScheme.primaryContainer.withValues(alpha: .4) : null,
+                    color: active
+                        ? Theme.of(
+                            context,
+                          ).colorScheme.primaryContainer.withValues(alpha: .4)
+                        : null,
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(s.title, style: const TextStyle(fontWeight: FontWeight.w600)),
+                      Text(
+                        s.title,
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
                       const SizedBox(height: 4),
                       Text(
                         '${s.id} · ${s.biz} · ${s.type} · 复用 ${s.reuse}',
@@ -87,14 +96,20 @@ class _Detail extends StatelessWidget {
       children: [
         Text(solution.title, style: theme.textTheme.titleLarge),
         const SizedBox(height: 4),
-        Text('${solution.id} · ${solution.type}', style: theme.textTheme.bodySmall),
-        const SizedBox(height: 16),
-        _Section(title: '适用场景', child: MarkdownBody(data: solution.scene)),
-        _Section(title: '解答', child: MarkdownBody(data: solution.answer)),
-        _Section(
-          title: '升级判据',
-          child: Text(solution.escalate.join('；')),
+        Text(
+          '${solution.id} · ${solution.type}',
+          style: theme.textTheme.bodySmall,
         ),
+        const SizedBox(height: 16),
+        _Section(
+          title: '适用场景',
+          child: MarkdownBody(data: solution.scene),
+        ),
+        _Section(
+          title: '解答',
+          child: MarkdownBody(data: solution.answer),
+        ),
+        _Section(title: '升级判据', child: Text(solution.escalate.join('；'))),
         _Section(
           title: '来源与复用',
           child: Text('来源：${solution.src} · 复用：${solution.reuse}'),

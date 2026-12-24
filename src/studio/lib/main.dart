@@ -40,7 +40,9 @@ class _Bootstrap extends StatelessWidget {
           );
         }
         if (!snapshot.hasData) {
-          return const Scaffold(body: Center(child: CircularProgressIndicator()));
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
         }
         final seed = snapshot.data!;
         return HomeScreen(solutions: seed.solutions, cases: seed.cases);
