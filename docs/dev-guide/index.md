@@ -66,7 +66,7 @@ MVP 范围（工单 + 日志 + 站内确认）的硬规矩，每条带 code revi
 src/studio/       # 内部工作台（Flutter Web）
 src/site/         # 对外展示站（React + Vite）
 src/lite/         # 内部轻端（React + Vite）
-src/cli/          # 命令行（Rust：version / whoami / faqs）
+src/cli/          # 命令行（Rust：version / whoami / ticket / faqs / blueprint）
 src/provider/     # 服务端（Go 单二进制 + FC 3.0：/healthz、/version、/me、/tickets*、/faqs*、/blueprint*）
 docs/user-guide/  # 用户指南——预期使用方式
 docs/dev-guide/   # 本文档——开发原则与路线

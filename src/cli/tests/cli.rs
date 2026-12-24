@@ -382,3 +382,165 @@ fn faqs_list_public_无需令牌() {
         "公开读口不应带令牌：{head}"
     );
 }
+
+#[test]
+fn ticket_submit_代填带submitted_by与令牌() {
+    let (base, server) = spawn_server_capture(
+        1,
+        201,
+        r#"{"no":"2026-12-24#1","title":"代金券怎么用","customer":"客户 H","submitted_by":"内部-01"}"#,
+    );
+    let creds_path = write_creds(&base, "qtpat_test_123");
+
+    let output = run_clean(&[
+        "--api-base",
+        &base,
+        "ticket",
+        "submit",
+        "--title",
+        "代金券怎么用",
+        "--customer",
+        "客户 H",
+        "--as",
+        "内部-01",
+    ])
+    .env(CREDENTIALS_ENV, &creds_path)
+    .output()
+    .expect("应能启动 qtcloud-support");
+    let requests = server.join().expect("假网关线程应正常结束");
+    let _ = std::fs::remove_file(&creds_path);
+
+    assert_eq!(output.status.code(), Some(0), "成功应退出 0");
+    assert!(String::from_utf8_lossy(&output.stdout).contains("\"no\":\"2026-12-24#1\""));
+    let (head, body) = &requests[0];
+    assert!(
+        head.starts_with("POST /tickets "),
+        "应提交 /tickets：{head}"
+    );
+    assert!(
+        head.to_ascii_lowercase()
+            .contains("authorization: bearer qtpat_test_123"),
+        "应带 Bearer 令牌：{head}"
+    );
+    assert_eq!(
+        serde_json::from_str::<serde_json::Value>(body).expect("请求体应是 JSON"),
+        serde_json::json!({"title": "代金券怎么用", "customer": "客户 H", "submitted_by": "内部-01"})
+    );
+}
+
+#[test]
+fn ticket_get_工单号井号百分号编码() {
+    let (base, server) = spawn_server_capture(1, 200, r#"{"no":"2026-12-24#1","logs":[]}"#);
+    let creds_path = write_creds(&base, "qtpat_test_123");
+
+    let output = run_clean(&["--api-base", &base, "ticket", "get", "2026-12-24#1"])
+        .env(CREDENTIALS_ENV, &creds_path)
+        .output()
+        .expect("应能启动 qtcloud-support");
+    let requests = server.join().expect("假网关线程应正常结束");
+    let _ = std::fs::remove_file(&creds_path);
+
+    assert_eq!(output.status.code(), Some(0), "成功应退出 0");
+    let (head, _) = &requests[0];
+    assert!(
+        head.starts_with("GET /tickets/2026-12-24%231 "),
+        "# 应编码为 %23：{head}"
+    );
+}
+
+#[test]
+fn blueprint_show_带查询参数且node_link走嵌套路径() {
+    let (base, server) = spawn_server_capture(
+        2,
+        200,
+        r#"{"node":"use/voucher","links":["homework-submit-link"]}"#,
+    );
+    let creds_path = write_creds(&base, "qtpat_test_123");
+
+    let show = run_clean(&[
+        "--api-base",
+        &base,
+        "blueprint",
+        "show",
+        "--stage",
+        "use",
+        "--lane",
+        "backstage",
+        "--view",
+        "journey",
+    ])
+    .env(CREDENTIALS_ENV, &creds_path)
+    .output()
+    .expect("应能启动 qtcloud-support");
+    let link = run_clean(&[
+        "--api-base",
+        &base,
+        "blueprint",
+        "node",
+        "link",
+        "use/voucher",
+        "--slug",
+        "homework-submit-link",
+    ])
+    .env(CREDENTIALS_ENV, &creds_path)
+    .output()
+    .expect("应能启动 qtcloud-support");
+    let requests = server.join().expect("假网关线程应正常结束");
+    let _ = std::fs::remove_file(&creds_path);
+
+    assert_eq!(show.status.code(), Some(0), "show 应退出 0");
+    assert_eq!(link.status.code(), Some(0), "node link 应退出 0");
+    let (show_head, _) = &requests[0];
+    assert!(
+        show_head.starts_with("GET /blueprint?stage=use&lane=backstage&view=journey "),
+        "查询参数应按 provider 同名同形：{show_head}"
+    );
+    let (link_head, link_body) = &requests[1];
+    assert!(
+        link_head.starts_with("POST /blueprint/nodes/use/voucher/link "),
+        "节点路径应保留阶段前缀：{link_head}"
+    );
+    assert_eq!(
+        serde_json::from_str::<serde_json::Value>(link_body).expect("请求体应是 JSON"),
+        serde_json::json!({"slug": "homework-submit-link"})
+    );
+}
+
+#[test]
+fn blueprint_gap_new_请求体字段与provider同名() {
+    let (base, server) = spawn_server_capture(1, 201, r#"{"id":"gap-1","status":"open"}"#);
+    let creds_path = write_creds(&base, "qtpat_test_123");
+
+    let output = run_clean(&[
+        "--api-base",
+        &base,
+        "blueprint",
+        "gap",
+        "new",
+        "use/voucher",
+        "--lane",
+        "support",
+        "--kind",
+        "知识",
+        "--question",
+        "活动券规则未覆盖",
+    ])
+    .env(CREDENTIALS_ENV, &creds_path)
+    .output()
+    .expect("应能启动 qtcloud-support");
+    let requests = server.join().expect("假网关线程应正常结束");
+    let _ = std::fs::remove_file(&creds_path);
+
+    assert_eq!(output.status.code(), Some(0), "成功应退出 0");
+    let (head, body) = &requests[0];
+    assert!(head.starts_with("POST /blueprint/gaps "), "{head}");
+    assert_eq!(
+        serde_json::from_str::<serde_json::Value>(body).expect("请求体应是 JSON"),
+        serde_json::json!({
+            "node": "use/voucher",
+            "lane": "support",
+            "kind": "知识",
+            "question": "活动券规则未覆盖"
+        })
+    );
+}

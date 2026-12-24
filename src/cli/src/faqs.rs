@@ -8,44 +8,12 @@
 
 use serde_json::json;
 
-use crate::whoami::{auth_issuer, describe_error, http_client, token};
-
-/// 取令牌；缺令牌直接报错，不发请求。
-fn need_token(base: &str) -> Result<String, String> {
-    let issuer = auth_issuer(base);
-    token(&issuer)
-}
-
-/// 发请求并打印响应体；非 2xx 按 `HTTP 状态码：code：message` 报错。
-fn send(request: reqwest::blocking::RequestBuilder) -> Result<(), String> {
-    let response = request
-        .send()
-        .map_err(|error| format!("请求失败：{error}"))?;
-    let status = response.status();
-    let body = response.text().unwrap_or_default();
-    if status.is_success() {
-        let trimmed = body.trim();
-        if trimmed.is_empty() {
-            return Err("服务端返回空响应体".to_string());
-        }
-        println!("{trimmed}");
-        return Ok(());
-    }
-    Err(format!(
-        "HTTP {}：{}",
-        status.as_u16(),
-        describe_error(&body)
-    ))
-}
-
-fn read_body_file(path: &str) -> Result<String, String> {
-    std::fs::read_to_string(path).map_err(|error| format!("读文件失败：{path}：{error}"))
-}
+use crate::transport::{client, need_token, read_body_file, send};
 
 /// `faqs list`：默认带令牌看全部在位条目；`published` 只看已上架的公开口径。
 pub fn list(base: &str, published: bool) -> Result<(), String> {
     let base = base.trim_end_matches('/');
-    let client = http_client()?;
+    let client = client()?;
     let endpoint = if published {
         format!("{base}/faqs")
     } else {
@@ -62,7 +30,7 @@ pub fn list(base: &str, published: bool) -> Result<(), String> {
 /// `faqs get <slug>`：读单条在位版本。
 pub fn get(base: &str, slug: &str) -> Result<(), String> {
     let base = base.trim_end_matches('/');
-    let client = http_client()?;
+    let client = client()?;
     send(client.get(format!("{base}/faqs/{slug}")))
 }
 
@@ -71,7 +39,7 @@ pub fn new(base: &str, file: &str) -> Result<(), String> {
     let base = base.trim_end_matches('/');
     let token = need_token(base)?;
     let body = read_body_file(file)?;
-    let client = http_client()?;
+    let client = client()?;
     send(
         client
             .post(format!("{base}/faqs"))
@@ -86,7 +54,7 @@ pub fn revise(base: &str, slug: &str, file: &str) -> Result<(), String> {
     let base = base.trim_end_matches('/');
     let token = need_token(base)?;
     let body = read_body_file(file)?;
-    let client = http_client()?;
+    let client = client()?;
     send(
         client
             .put(format!("{base}/faqs/{slug}"))
@@ -104,7 +72,7 @@ pub fn promote(base: &str, slug: &str, from_ticket: &str) -> Result<(), String> 
         "sources": [{ "type": "工单日志", "ref": from_ticket }]
     })
     .to_string();
-    let client = http_client()?;
+    let client = client()?;
     send(
         client
             .post(format!("{base}/faqs/{slug}/promote"))
@@ -118,7 +86,7 @@ pub fn promote(base: &str, slug: &str, from_ticket: &str) -> Result<(), String> 
 pub fn publish(base: &str, slug: &str) -> Result<(), String> {
     let base = base.trim_end_matches('/');
     let token = need_token(base)?;
-    let client = http_client()?;
+    let client = client()?;
     send(
         client
             .post(format!("{base}/faqs/{slug}/publish"))
@@ -130,7 +98,7 @@ pub fn publish(base: &str, slug: &str) -> Result<(), String> {
 pub fn unpublish(base: &str, slug: &str) -> Result<(), String> {
     let base = base.trim_end_matches('/');
     let token = need_token(base)?;
-    let client = http_client()?;
+    let client = client()?;
     send(
         client
             .post(format!("{base}/faqs/{slug}/unpublish"))

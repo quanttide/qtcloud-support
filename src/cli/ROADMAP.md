@@ -1,6 +1,6 @@
 # ROADMAP — qtcloud-support cli
 
-当前版本 `0.1.0-alpha.2`：命令面含 `version`、`whoami` 与问答档案 `faqs` 命令组（对接 provider `/faqs*`）；全局 `--api-base`（默认 `https://api.quanttide.com/qtcloud-support`）。
+当前版本 `0.1.0-beta.1`：命令面含 `version`、`whoami` 与工单 `ticket`、问答档案 `faqs`、服务蓝图 `blueprint` 三个命令组（对接 provider 三板块 `/tickets*`、`/faqs*`、`/blueprint*`）；全局 `--api-base`（默认 `https://api.quanttide.com/qtcloud-support`）。
 
 CLI 是三个板块的**命令行入口**：支持人员不进浏览器也能走完一条工单、出一条问答、看服务蓝图；所有动作经 provider 接口，不读写本地数据文件。
 
@@ -8,12 +8,12 @@ CLI 是三个板块的**命令行入口**：支持人员不进浏览器也能走
 
 ### 工单
 
-- [ ] `ticket submit --title … --customer … --asked …`：提工单（外部系统与内部代填同入口，代填时加 `--as <代号>`）
-- [ ] `ticket list [--status …]`：工单清单（序号、标题、客户代号、状态、结局）
-- [ ] `ticket get <no>`：单张工单与它的日志
-- [ ] `ticket reply <no> --answered … --basis …`：追加一条工作日志（只增不改）
-- [ ] `ticket close <no> --outcome 已确认|超时|客户不回|转出`：收格；`ticket confirm <no>`／`ticket decline <no>` 走客户两个动作
-- [ ] 日志不可改在命令面上同样成立：不提供 `ticket log update`／`delete` 一类子命令
+- [x] `ticket submit --title … --customer … --asked …`：提工单（外部系统与内部代填同入口，代填时加 `--as <代号>`）
+- [x] `ticket list [--status …]`：工单清单（序号、标题、客户代号、状态、结局）
+- [x] `ticket get <no>`：单张工单与它的日志
+- [x] `ticket reply <no> --answered … --basis …`：追加一条工作日志（只增不改）
+- [x] `ticket close <no> --outcome 已确认|超时|客户不回|转出`：收格；`ticket confirm <no>`／`ticket decline <no>` 走客户两个动作
+- [x] 日志不可改在命令面上同样成立：不提供 `ticket log update`／`delete` 一类子命令
 
 ### 总结问答
 
@@ -25,24 +25,24 @@ CLI 是三个板块的**命令行入口**：支持人员不进浏览器也能走
 
 ### 服务蓝图
 
-- [ ] `blueprint show [--stage …] [--lane …] [--view journey|service]`：蓝图视图；`--json` 出结构体
-- [ ] `blueprint missing [--lane …]`：缺口清单
-- [ ] `blueprint node <node>`：节点坐标、挂载问答、关联工单与缺口
-- [ ] `blueprint stage <stage>`：单阶段切片
-- [ ] 维护侧（内部）：`blueprint stage new|move`、`blueprint node new|link|unlink`、`blueprint gap new|resolve|reopen`
+- [x] `blueprint show [--stage …] [--lane …] [--view journey|service]`：蓝图视图；`--json` 出结构体
+- [x] `blueprint missing [--lane …]`：缺口清单
+- [x] `blueprint node <node>`：节点坐标、挂载问答、关联工单与缺口
+- [x] `blueprint stage <stage>`：单阶段切片
+- [x] 维护侧（内部）：`blueprint stage new|move`、`blueprint node new|link|unlink`、`blueprint gap new|resolve|reopen`
 
 ### 工程
 
-- [ ] 契约字段核对先行：命令用到的每个字段在 provider 侧同名、同形（不转驼峰）
-- [ ] 与人共读的判据夹具（与 provider 共用一份）：同一份数据两端跑出同一结论
-- [ ] 退出码与仓族一致：参数或校验错 2，服务端拒绝非零并打印错误体 `code：message`
-- [ ] `cargo fmt --check`、`cargo test --locked`、`cargo clippy --all-targets --locked -- -D warnings` 全绿；本机跨进程冒烟（本地起 provider 真打）
+- [x] 契约字段核对先行：命令用到的每个字段在 provider 侧同名、同形（不转驼峰）
+- [x] 与人共读的判据夹具（与 provider 共用一份）：同一份数据两端跑出同一结论
+- [x] 退出码与仓族一致：参数或校验错 2，服务端拒绝非零并打印错误体 `code：message`
+- [x] `cargo fmt --check`、`cargo test --locked`、`cargo clippy --all-targets --locked -- -D warnings` 全绿；本机跨进程冒烟（本地起 provider 真打）
 
 ## 待定
 
 - 是否给 `faqs new`／`faqs revise` 加批量输入（多对象数组或目录扫描）——当前只收单个 JSON 对象文件
-- 是否给 `ticket list` 加时间范围与客户过滤（等 provider 读面的过滤参数定下来）
-- 是否随 crates.io 发正式版（现已有 `qtcloud-support-cli 0.1.0-alpha.2`）
+- `usage_count` 埋点与时间范围过滤随 provider 侧定
+- 是否随 crates.io 发正式版（现已有 `qtcloud-support-cli 0.1.0-beta.1`）
 
 ## 不做的事
 

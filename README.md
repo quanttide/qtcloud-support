@@ -8,7 +8,7 @@
 src/studio/       # 内部工作台（Flutter Web：问答 / 工单 / 知识库）
 src/site/         # 对外展示站（React + Vite：讲清「问题 → 解决方案」）
 src/lite/         # 内部轻端（React + Vite：工单清单 + 日志四栏位）
-src/cli/          # 命令行（Rust：version / whoami / faqs）
+src/cli/          # 命令行（Rust：version / whoami / ticket / faqs / blueprint）
 src/provider/     # 服务端（Go 单二进制 + FC 3.0：/healthz、/version、/me、/tickets*、/faqs*、/blueprint*）
 docs/user-guide/  # 使用方式
 docs/dev-guide/   # 开发原则与路线
@@ -31,7 +31,7 @@ tests/                           # pytest 端到端测试（studio / lite / cli 
 | cli | `src/cli` | `cli/v*` | 命令行 `qtcloud-support` |
 | provider | `src/provider` | `provider/v*` | `https://api.quanttide.com/qtcloud-support` |
 
-provider 已开业务数据面（工单、工作日志、问答与服务蓝图，`provider/v0.1.0-alpha.2`）；cli 已补问答档案命令组 `faqs`（`cli/v0.1.0-alpha.2`），工单与服务蓝图的命令行入口仍在规划。
+provider 三板块数据面（工单与工作日志、问答、服务蓝图）已进入 beta（`provider/v0.1.0-beta.1`）；cli 三板块命令面（`ticket`、`faqs`、`blueprint`）同步进入 beta（`cli/v0.1.0-beta.1`）。
 
 ## 发布
 
@@ -62,7 +62,7 @@ uv sync --no-install-project && uv run pytest -q
 pytest -q
 ```
 
-覆盖 provider 主链（骨架回查、工单闭环与日志只增不改、FAQ 快慢路、蓝图派生）、CLI 的 `version`／`whoami` 与 `faqs` 问答上传、修订、背书、上架全链，以及 studio / lite 种子与 provider 响应的逐字段一致性；`-m contract` 可只跑端位契约组。
+覆盖 provider 主链（骨架回查、工单闭环与日志只增不改、FAQ 快慢路、蓝图派生、本地 file 驱动完整链）、CLI 的 `version`／`whoami` 与 `ticket`→`faqs`→`blueprint` 三板块命令链，以及 studio / lite 种子与 provider 响应的逐字段一致性；`-m contract` 可只跑端位契约组。
 
 ## 版本规划
 

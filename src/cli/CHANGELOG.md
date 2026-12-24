@@ -4,6 +4,13 @@
 
 ## [Unreleased]
 
+### Added
+
+- 工单命令组 `ticket`：`submit`（代填 `--as` 落 `submitted_by`）、`list`（`--status`／`--outcome`／`--limit`）、`get`（工单号 `#` 百分号编码）、`reply`（`--asked`／`--answered`／`--basis`，可选 `--outcome`／`--corrects`，只增不改）、`close`（四格结局）、`confirm`／`decline`（客户两个动作）；全部带共享凭据令牌
+- 服务蓝图命令组 `blueprint`：`show`、`missing`、`node <node>`、`stage <stage>` 读口（内部视角带令牌），以及维护侧 `stage new|move`、`node new|link|unlink`、`gap new|resolve|reopen`；节点路径保留 `<stage>/<slug>`
+- 共用传输层 `transport`（取令牌、发请求与错误体口径、JSON 文件读取、路径与查询百分号编码）；`faqs` 改用它，行为不变
+- 进程级测试覆盖工单代填请求体、`#` 编码、蓝图查询参数、节点嵌套路径与缺口请求体；仓根 pytest 端到端覆盖 `ticket`→`faqs`→`blueprint` 三板块完整链
+
 ## [0.1.0-alpha.2] - 2026-12-24
 
 ### Added
