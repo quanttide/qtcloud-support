@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+## [provider/v0.1.0-beta.1] - 2026-12-24
+
+进入 beta：三板块数据面（工单 `/tickets*`、问答 `/faqs*`、服务蓝图 `/blueprint*`）接口齐、线上可用，本轮无接口变更，收口文档与验收。
+
+### Changed
+
+- 文档收口：`docs/api-references/provider.md` 去掉「草案」标记并同步到 `provider/v0.1.0-beta.1`；`README.md` 补齐三板块路由表、目录结构与当前版本；`ROADMAP.md` 按实现勾选三板块条目
+- 测试：补本地 file 驱动完整链一条（提交 → 落日志 → 收格 → 确认 → 快路入档 → 慢路 promote → 上架 → 蓝图节点挂载读到）
+
 ## [provider/v0.1.0-alpha.2] - 2026-12-24
 
 ### Added

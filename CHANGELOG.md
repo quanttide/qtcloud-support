@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Added
+- `provider/v0.1.0-beta.1`：三个板块的数据面（工单 `/tickets*`、问答 `/faqs*`、服务蓝图 `/blueprint*`）进入 beta；`docs/api-references/provider.md` 去草案、`src/provider/README.md` 补全路由表与目录、`ROADMAP.md` 按实现勾选；补本地 `file` 驱动完整链测试（提交→落日志→收格→确认→快路入档→promote→上架→蓝图节点读到）；接口形状与 alpha.2 一致
 - `studio/v0.1.0-alpha.2`：三板块接入 provider 数据面并删本机种子与自动应答原型；`lib/api/provider_client.dart` 对接 `/tickets*`、`/faqs*`、`/blueprint*`，独立登录走身份云 OAuth2 password（令牌只在内存），问答屏含快路入档/条件分叉/修订顶替/慢路背书/上架撤下，工单屏含提工单（可代填）/四栏位日志追加/四格平权收格/客户两动作，知识库屏只读蓝图；`.github/workflows/deploy-studio.yml` 补 `QTCLOUD_AUTH_BASE_URL` 注入；`tests/test_studio.py` 改为验证 Dart 客户端与 provider 的对接契约；`src/studio/README.md`、`ROADMAP.md`、`CHANGELOG.md` 与 TODO 同步
 - CLI 问答档案命令组 `faqs`（`cli/v0.1.0-alpha.2`）：`faqs new <file>` 经 `POST /faqs` 上传问答入档（快路，未确认、未上架），另有 `faqs list [--published]`、`faqs get`、`faqs promote --from-ticket`、`faqs publish`／`unpublish`、`faqs revise <slug> <file>`；字段与 provider 同名同形，写命令从共享凭据取令牌、缺令牌不发请求；`docs/api-references/cli.md`、`src/cli/README.md`／`ROADMAP.md` 同步，pytest 端到端覆盖上传→背书→上架→修订→撤下全链
 - 仓根 `pyproject.toml` 与 `tests/` pytest 端到端测试：本地同源网关 + 身份云 stub + 真实 Go provider（file 驱动）与 Rust CLI 二进制，逐项验证 provider 主链（骨架回查、工单闭环与日志只增不改、FAQ 快慢路与单一在位、蓝图派生）、CLI 的 `version`／`whoami` 成功与鉴权错误路径，以及 studio / lite 种子与 provider 响应的字段一致性；每测试独立 store，不连线上网关与真实桶，README 同步验证命令

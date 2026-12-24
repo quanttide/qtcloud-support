@@ -210,3 +210,67 @@ def test_blueprint_derived_view_links_faq_ticket_and_gap(api: ProviderClient) ->
     journey = api.get("/blueprint?view=journey", token=None).json()
     assert journey["nodes"] == []  # backstage 在可见线下，客户视图不出现
     assert journey["gaps"] == []
+
+
+def test_full_chain_ticket_to_blueprint(api: ProviderClient) -> None:
+    """本地 file 驱动一条完整链：提交 → 落日志 → 收格 → 确认 → 入档 → 背书 → 上架 → 蓝图读到。"""
+    ticket = _create_ticket(api, title="代金券怎么用", customer="客户 H")
+    no = ticket["no"]
+    path = ticket_path(no)
+
+    log = api.post(
+        f"{path}/logs",
+        json={"asked": "代金券怎么用？", "answered": "下单时抵扣。", "basis": "查了当期政策"},
+    )
+    assert log.status_code == 201, log.text
+    assert log.json()["seq"] == 1
+    assert log.json()["confirmed"] is False
+
+    closed = api.post(f"{path}/close", json={"outcome": "已确认"})
+    assert closed.status_code == 200, closed.text
+    assert closed.json()["status"] == "已结束"
+    assert closed.json()["outcome"] == "已确认"
+    assert closed.json()["done"] is False  # 收格不等于办完：还没有确认过的日志
+
+    confirmed = api.post(f"{path}/confirm")
+    assert confirmed.status_code == 200, confirmed.text
+    assert confirmed.json()["done"] is True
+    assert confirmed.json()["logs"][-1]["confirmed"] is True
+    assert confirmed.json()["outcome"] == "已确认"
+
+    slug = "voucher-usage-chain"
+    created = api.post(
+        "/faqs",
+        json={
+            "slug": slug,
+            "question": "代金券怎么用？",
+            "answer": "下单时抵扣。",
+            "conditions": [],
+            "basis": "查了当期政策",
+            "sources": [{"type": "工单日志", "ref": no, "at": log.json()["at"]}],
+        },
+    )
+    assert created.status_code == 201, created.text
+    promoted = api.post(
+        f"/faqs/{slug}/promote",
+        json={"sources": [{"type": "工单日志", "ref": no, "at": log.json()["at"]}]},
+    )
+    assert promoted.status_code == 200, promoted.text
+    assert promoted.json()["confidence"] == "已确认"
+    assert api.post(f"/faqs/{slug}/publish").status_code == 200
+
+    assert api.post("/blueprint/stages", json={"stage": "use", "title": "使用", "order": 1}).status_code == 201
+    assert (
+        api.post(
+            "/blueprint/nodes",
+            json={"node": "use/voucher-chain", "stage": "use", "lane": "backstage", "links": [slug]},
+        ).status_code
+        == 201
+    )
+
+    node = api.get("/blueprint/nodes/use/voucher-chain", token=None)
+    assert node.status_code == 200, node.text
+    body = node.json()
+    assert [item["slug"] for item in body["faqs"]] == [slug]
+    assert body["faqs"][0]["confidence"] == "已确认"
+    assert no in body["tickets"]
