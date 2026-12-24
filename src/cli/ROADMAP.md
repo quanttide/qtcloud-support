@@ -2,7 +2,7 @@
 
 当前版本 `0.1.0-alpha.1`：命令面只有 `version` 与 `whoami`，与 provider 首版可用面（`/healthz`、`/version`、`/me`）对齐；全局 `--api-base`（默认 `https://api.quanttide.com/qtcloud-support`）。
 
-CLI 是三个板块的**命令行入口**：支持人员不进浏览器也能走完一条工单、出一条问答、看全景图；所有动作经 provider 接口，不读写本地数据文件。
+CLI 是三个板块的**命令行入口**：支持人员不进浏览器也能走完一条工单、出一条问答、看服务蓝图；所有动作经 provider 接口，不读写本地数据文件。
 
 ## 本版：`0.1.0` 正式版（三个板块的命令面）
 
@@ -23,10 +23,13 @@ CLI 是三个板块的**命令行入口**：支持人员不进浏览器也能走
 - [ ] `faqs publish <slug>`／`faqs unpublish <slug>`：上架与撤下（对外的取用只看在位且已上架的）
 - [ ] `faqs revise <slug> <file>`：修订即顶替，旧版退位
 
-### 全景图
+### 服务蓝图
 
-- [ ] `atlas show`：结构视图（分组、节点、关系）；`atlas show --json` 出结构体
-- [ ] `atlas missing`：缺口清单
+- [ ] `blueprint show [--stage …] [--lane …] [--view journey|service]`：蓝图视图；`--json` 出结构体
+- [ ] `blueprint missing [--lane …]`：缺口清单
+- [ ] `blueprint node <node>`：节点坐标、挂载问答、关联工单与缺口
+- [ ] `blueprint stage <stage>`：单阶段切片
+- [ ] 维护侧（内部）：`blueprint stage new|move`、`blueprint node new|link|unlink`、`blueprint gap new|resolve|reopen`
 
 ### 工程
 

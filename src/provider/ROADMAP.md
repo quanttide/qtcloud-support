@@ -27,24 +27,27 @@
 - [ ] 上架标记：`POST /faqs/{slug}/publish`（上架后可对外取用）、`GET /faqs`（对外只返回在位且已上架的）
 - [ ] 取用计数由系统自动记（埋点），不开人工补录写口
 
-### 板块三 全景图（问答拼成结构）
+### 板块三 服务蓝图 `/blueprint`（把问答按客户旅程串成施工图）
 
-- [ ] `GET /atlas`：把已上架的问答按结构吐出——分组、问答节点、节点间关系、缺口（被提到但还没有条目的问题）
-- [ ] `GET /atlas/missing`：缺口清单，给「下一个该写哪条问答」提供依据
-- [ ] 全景图只读：编辑走各问答条目自己的写口，不给整图编辑接口
+模型与端点正本在 `docs/api-references/provider.md` 第 6 节：横轴是阶段（stages），纵轴是四泳道（customer / frontstage / backstage / support，可见线划开前台上/后台下），节点挂 FAQ，缺口挂能力缺口，关系两条轴（层级边 ＋ 时序边）。
+
+- [ ] 读接口（派生视图，只出在位且已上架的 FAQ）：`GET /blueprint`（`?stage=`、`?lane=`、`?view=journey|service`）、`GET /blueprint/missing`、`GET /blueprint/stages/{stage}`、`GET /blueprint/nodes/{node}`
+- [ ] 维护接口（内部，需 Bearer）：阶段新建/改/调序，节点新建/改/删，关系新建/删（`hierarchy` 层级与 `sequence` 时序两类），问答挂载与解挂，缺口新建与 `resolve`/`reopen` 状态流转
+- [ ] 骨架落对象：`blueprint/skeleton.json`、`blueprint/nodes/<node>.json`、`blueprint/relations/<id>.json`、`blueprint/gaps/<id>.json`；FAQ 与工单是读时聚合，不另落一份
+- [ ] 对外只出在位且已上架的问答节点；未闭环缺口与未确认条目只对带令牌的内部视角可见
 
 ### 工程
 
 - [ ] `file` 与 `oss` 两个驱动同形覆盖三个板块（对象键前缀制，不写死桶名）
 - [ ] 身份判定的口径不变：写面要 Bearer，读面按端点既定口径；失败一律走 `identity.WriteHTTPError`
-- [ ] 测试：三条链各一条端到端（提交→应答→确认→成问答→上架；快路去重；全景图含缺口），加「日志不可改」「四格平权」两条守卫断言
+- [ ] 测试：三条链各一条端到端（提交→应答→确认→成问答→上架；快路去重；蓝图读口含缺口），加「日志不可改」「四格平权」两条守卫断言
 - [ ] 版本与文档：`internal/version`、`CHANGELOG` 的 `## [provider/v<版本>]`、tag 三处同号；`docs/api-references/provider.md` 与 README 路由表同步
 
 ## 待定
 
 - 状态机的流转是否允许「重开」（同一问题再被提出：新工单指回旧工单）
 - 问答的 slug 规则（中文标题怎么取 id）与同题合并的判据
-- 全景图的关系类型：只做「上位/下位」两级，还是允许并列关系
+- 蓝图骨架的存储方式：现按「编辑存储」（人维护 `blueprint/skeleton.json`）；若改为从工单 + 日志 + FAQ 标签自动聚合，则砍掉全部维护接口、只留读接口加 `POST /blueprint/rebuild`
 
 ## 不做的事
 
@@ -56,7 +59,7 @@
 
 ## 验收判据
 
-- 经网关真打一遍：提工单 → 应答 → 落日志 → 收格 → 出一份问答 → 上架 → 全景图读到它；每步状态码与读回内容贴出来
+- 经网关真打一遍：提工单 → 应答 → 落日志 → 收格 → 出一份问答 → 上架 → 蓝图里读到它；每步状态码与读回内容贴出来
 - 无令牌打写口一律 401 `authorization_required`；带令牌写入成功且读回一致
 - 日志接口不存在改/删路径（404），四格结局四个入口同样式同权重（接口层无「失败」语义）
 - `gofmt -l .` 空、`go build ./... && go vet ./... && go test ./... -count=1` 全绿

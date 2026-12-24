@@ -12,7 +12,7 @@ src/cli/          # 命令行（Rust：version / whoami）
 src/provider/     # 服务端（Go 单二进制 + FC 3.0：/healthz、/version、/me）
 docs/user-guide/  # 使用方式
 docs/dev-guide/   # 开发原则与路线
-docs/api-references/provider.md  # 服务端接口参考（含 FAQ 领域模型）
+docs/api-references/provider.md  # 服务端接口参考（含 FAQ 领域模型与服务蓝图）
 ```
 
 ## 端位

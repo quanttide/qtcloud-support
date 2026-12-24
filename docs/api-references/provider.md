@@ -6,7 +6,7 @@
 | 对应实现 | `src/provider`（Go 单二进制 + FC 3.0） |
 | API 类型 | REST 风格资源读写口，路径直挂资源、不带 `/api/v1` 前缀 |
 | 存储基座 | 对象存储（桶 `qtcloud-support-provider`，私有） |
-| 状态 | **已实现**：`/healthz`、`/version`、`/me`（`provider/v0.1.0-alpha.1`）。**草案，未实现**：本文件第 4～6 节的全部业务端点（工单 `/tickets*`、问答 `/faqs*`、全景图 `/atlas*`）——它们写进了 `src/provider/ROADMAP.md` 的 `0.1.0` 正式版范围 |
+| 状态 | **已实现**：`/healthz`、`/version`、`/me`（`provider/v0.1.0-alpha.1`）。**草案，未实现**：本文件第 4～6 节的全部业务端点（工单 `/tickets*`、问答 `/faqs*`、服务蓝图 `/blueprint*`）——它们写进了 `src/provider/ROADMAP.md` 的 `0.1.0` 正式版范围 |
 
 ---
 
@@ -14,14 +14,17 @@
 
 **这是唯一的数据面与提交面。** 工单由外部系统直接调接口提交，内部也可代外部提交（代填是权限，不是另一个端位）；不另立面向客户的门户站（原 `qtsupport` 已下线归档）。
 
-资源名只有三个：`tickets`（工单与它的工作日志）、`faqs`（去重后的问答条目）、`atlas`（问答拼成的结构）。
+资源名只有三个：`tickets`（工单与它的工作日志）、`faqs`（去重后的问答条目）、`blueprint`（服务蓝图：阶段、泳道、节点、关系、缺口）。
 
 | REST 资源 | 对象存储对象 |
 |---|---|
 | `tickets` | `tickets/<年-月>/<no>.json` |
 | 工作日志 | `tickets/<年-月>/<no>/logs/<序号>.json`（只增不改） |
 | `faqs` | `faqs/<slug>.json`（在位版本）＋ `faqs/<slug>.retired/<序号>.json`（退位旧版） |
-| `atlas` | `atlas/index.json`（分组、节点、关系由在位的已上架 FAQ 派生，本对象只存人工维护的分组与关系） |
+| `blueprint`（骨架） | `blueprint/skeleton.json`（阶段顺序与四条泳道定义） |
+| 蓝图节点 | `blueprint/nodes/<node>.json` |
+| 蓝图关系 | `blueprint/relations/<id>.json` |
+| 缺口 | `blueprint/gaps/<id>.json` |
 
 ---
 
@@ -48,7 +51,7 @@ https://api.quanttide.com/qtcloud-support
 |---|---|
 | `GET /healthz`、`GET /version` | 公开、免鉴权 |
 | `GET /me` | 透传 `Authorization` 回查身份云 `/userinfo` |
-| 读面（`GET /tickets*`、`GET /faqs*`、`GET /atlas*`） | 公开：对外只返回**在位且已上架**的 FAQ 与全景图；工单与日志不公开 |
+| 读面（`GET /tickets*`、`GET /faqs*`、`GET /blueprint*`） | 公开：对外只返回**在位且已上架**的 FAQ 与由它派生的蓝图视图；工单与日志不公开 |
 | 写面（本文件所有 `POST`/`PUT`） | 必须 `Authorization: Bearer ***`，服务端回查身份云；失败一律按身份云码表回 401（`authorization_required` / `token_revoked` / `token_expired`，带 `WWW-Authenticate`）或 502（`auth_upstream_unavailable`） |
 
 不自建登录、不发令牌、不自建用户表；身份判定不本地化，不缓存。
@@ -65,7 +68,7 @@ https://api.quanttide.com/qtcloud-support
 |---|---|---|
 | 400 | `invalid_argument` | 字段缺失、枚举越界、格式不符（如 `no` 或 `slug` 不合规） |
 | 401 | `authorization_required` / `token_revoked` / `token_expired` | 写面无令牌或令牌失效 |
-| 404 | `not_found` | 工单、FAQ、全景图节点不存在；或日志的改/删路径（一律 404，不提供） |
+| 404 | `not_found` | 工单、FAQ、蓝图阶段与节点不存在；或日志的改/删路径（一律 404，不提供） |
 | 409 | `conflict` | 同 `no` 重复提交；`slug` 未退位又新建同名 |
 | 502 | `auth_upstream_unavailable` | 身份云不可达或回包无 `sub` |
 
@@ -164,7 +167,7 @@ https://api.quanttide.com/qtcloud-support
   "published": true,
   "published_at": "2026-09-02T01:00:00Z",
   "usage_count": 12,
-  "atlas_node": "billing/voucher"
+  "blueprint_node": "use/voucher"
 }
 ```
 
@@ -179,23 +182,85 @@ https://api.quanttide.com/qtcloud-support
 
 ---
 
-## 6. 板块三 全景图 `/atlas`（草案，未实现）
+## 6. 板块三 服务蓝图 `/blueprint`（草案，未实现）
 
-把在位的已上架 FAQ 拼成结构：分组、节点、节点间关系、缺口（被提到但还没有条目的问题）。**整图只读**：编辑走各 `faqs` 自己的写口。
+**全景图正式定性为服务蓝图（Service Blueprint）**：不是 FAQ 的分类树，而是一张有横轴（客户阶段）、有泳道（可见线上下）、节点挂 FAQ、缺口挂能力的施工图——它把零散的 FAQ 按客户旅程重新串成「客户要什么 → 我们怎么接」的完整视图。原 `atlas` 名称废止（从未上线），一律用 `blueprint`。
+
+**可见线（Line of Visibility）**是服务蓝图区别于旅程地图的核心：线上是前台，线下是后台。
+
+### 6.1 模型对齐
+
+| 旧口径 | 蓝图语境落位 |
+|---|---|
+| 分组 | **阶段（stages）**：横轴，有序，如 `onboarding` / `deploy` / `use` / `troubleshoot` / `renew` |
+| —（新增） | **泳道（lanes）**：每阶段固定四条——`customer`（客户行为）／`frontstage`（前台，可见线上）／`backstage`（后台）／`support`（支撑流程） |
+| 节点 | **节点（nodes）**：挂在某阶段的某条泳道内；FAQ 只能挂 `frontstage` / `backstage`；`customer` 泳道挂行为与情绪备注 |
+| 关系 | 两条轴：**层级边**（阶段 → 活动 → 问题）＋**时序/关联边**（阶段间流转，允许并列） |
+| 缺口 | **缺口（gaps）**：落后台与支撑泳道，是能力缺口（缺知识 / 缺流程 / 缺人），可闭环 |
+
+`id` 口径沿用全篇：`stage` 用 `[a-z][a-z0-9-]*`（如 `troubleshoot`），`node` 用 `<stage>/<slug>` 形状（如 `use/voucher`），`relation` 与 `gap` 由服务端发号。
+
+### 6.2 读接口（对外，只出「在位且已上架」的派生视图）
+
+一律**派生**：骨架来自蓝图定义，FAQ、工单、取用计数实时聚合，不额外落一份。对外只出在位且已上架的 FAQ。
 
 | 方法与路径 | 作用 |
 |---|---|
-| `GET /atlas` | 结构：`groups[]`（分组）、`nodes[]`（问答节点，指向 `slug`）、`relations[]`（上下位关系）、`gaps[]`（缺口） |
-| `GET /atlas/missing` | 只要缺口清单，给「下一条该写哪条 FAQ」做依据 |
+| `GET /blueprint` | 完整蓝图；`?stage=` / `?lane=` 过滤；`?view=journey`（客户侧）／`?view=service`（服务侧，默认） |
+| `GET /blueprint/missing` | 缺口清单；`?lane=` 区分知识缺口 / 流程缺口 |
+| `GET /blueprint/stages/{stage}` | 单阶段切片：四泳道 ＋ 挂载 FAQ ＋ 关联工单量 |
+| `GET /blueprint/nodes/{node}` | 节点坐标、挂载 FAQ、关联工单、关联缺口（`node` 含 `/`，按路径末段整体取） |
 
 ```json
 {
-  "groups": [ { "key": "billing", "title": "计费与券" } ],
-  "nodes": [ { "slug": "voucher-how-to-use", "group": "billing", "parent": null } ],
-  "relations": [ { "from": "billing/voucher", "to": "billing/voucher-how-to-use", "type": "上位" } ],
-  "gaps": [ { "question": "发票怎么开", "mention": 7, "atlas_node": "billing/invoice" } ]
+  "stages": [ { "stage": "use", "title": "使用", "order": 3 } ],
+  "lanes": ["customer", "frontstage", "backstage", "support"],
+  "nodes": [ { "node": "use/voucher", "stage": "use", "lane": "backstage", "links": ["voucher-how-to-use"] } ],
+  "relations": [ { "id": "rel-12", "type": "sequence", "from": "deploy/launch", "to": "use/voucher" } ],
+  "gaps": [ { "id": "gap-7", "node": "use/invoice", "lane": "support", "kind": "知识", "status": "open" } ]
 }
 ```
+
+### 6.3 维护接口（内部，改骨架，需 Bearer）
+
+| 组 | 端点 |
+|---|---|
+| 阶段 | `POST /blueprint/stages`、`PUT /blueprint/stages/{stage}`、`POST /blueprint/stages/{stage}/move`（调序） |
+| 节点 | `POST /blueprint/nodes`、`PUT /blueprint/nodes/{node}`、`DELETE /blueprint/nodes/{node}` |
+| 关系 | `POST /blueprint/relations`（`type`：`hierarchy` 层级 / `sequence` 时序）、`DELETE /blueprint/relations/{id}` |
+| 问答挂载 | `POST /blueprint/nodes/{node}/link`（body 带 `slug`）、`DELETE /blueprint/nodes/{node}/link/{slug}` |
+| 缺口 | `POST /blueprint/gaps`、`POST /blueprint/gaps/{id}/resolve`、`POST /blueprint/gaps/{id}/reopen`（状态流转，非只增不改） |
+
+### 6.4 对象键布局（接 CONTRIBUTING.md）
+
+```text
+blueprint/skeleton.json          # 阶段顺序 + 泳道定义（骨架）
+blueprint/nodes/<node>.json      # 节点：泳道、坐标、挂载 slug 列表
+blueprint/relations/<id>.json    # 边：类型（hierarchy / sequence）+ 两端
+blueprint/gaps/<id>.json         # 缺口：落点泳道、状态、关联节点
+```
+
+节点文件名的 `<node>` 含 `/`（`use/voucher`），对象键即 `blueprint/nodes/use/voucher.json`。
+
+### 6.5 蓝图节点 ↔ FAQ slug ↔ 工单（关联示例）
+
+节点文件只存骨架与挂载的 `slug` 列表；FAQ 与工单是读时聚合出来的：
+
+```json
+{
+  "node": "use/voucher",
+  "stage": "use",
+  "lane": "backstage",
+  "links": ["voucher-how-to-use"],
+  "faqs": [
+    { "slug": "voucher-how-to-use", "question": "代金券怎么用、怎么挣？", "confidence": "已确认", "usage_count": 12 }
+  ],
+  "tickets": [ "2026-09-01#1" ],
+  "gaps": [ { "id": "gap-7", "kind": "知识", "status": "open" } ]
+}
+```
+
+聚合口径：`links` 读节点对象；`faqs` 按 `slug` 取在位且已上架的条目（未上架的带令牌才出）；`tickets` 由 `faqs[].sources[].ref` 反查到工单号（`type` 为工单日志的来源）；`gaps` 取 `blueprint/gaps/` 里挂该节点且 `status=open` 的条目。
 
 ---
 
@@ -211,6 +276,7 @@ https://api.quanttide.com/qtcloud-support
 ## 8. 待定（写进 ROADMAP 的待定项）
 
 1. `slug` 从中文标题的取法（音译、翻译还是序号）与同题合并的判据；
-2. 全景图关系是否只做「上位 / 下位」两级（现按两级写）；
-3. `GET /tickets` 的过滤参数集（`status` / `outcome` / 时间范围 / 客户），以及是否对外暴露工单读面（现定为不公开）；
-4. `conditions` 多条命中时的处置（现定为「需要人工修订」的信号，不设优先级）。
+2. 蓝图骨架的存储方式：现按「编辑存储」设计（人维护 `blueprint/skeleton.json`）；若改为从工单 + 日志 + FAQ 标签自动聚合，则砍掉全部维护接口，只留读接口加一个 `POST /blueprint/rebuild` 触发重算；
+3. 关系轴已按「层级边 ＋ 时序边」两类处理（时序边允许并列流转，否则画不出客户在阶段间的流动），是否再收窄待定；
+4. `GET /tickets` 的过滤参数集（`status` / `outcome` / 时间范围 / 客户），以及是否对外暴露工单读面（现定为不公开）；
+5. `conditions` 多条命中时的处置（现定为「需要人工修订」的信号，不设优先级）。
