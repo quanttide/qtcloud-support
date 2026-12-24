@@ -17,11 +17,11 @@ CLI 是三个板块的**命令行入口**：支持人员不进浏览器也能走
 
 ### 总结问答
 
-- [ ] `qa list [--published]`、`qa get <slug>`：看档案
-- [ ] `qa new <file>`：快路进档案（原始问答去重，标未确认）
-- [ ] `qa promote <slug> --from-ticket <no>`：慢路，由确认过的日志提炼（带客户背书）
-- [ ] `qa publish <slug>`／`qa unpublish <slug>`：上架与撤下（对外的取用只看在位且已上架的）
-- [ ] `qa revise <slug> <file>`：修订即顶替，旧版退位
+- [ ] `faqs list [--published]`、`faqs get <slug>`：看档案
+- [ ] `faqs new <file>`：快路进档案（原始问答去重，标未确认）
+- [ ] `faqs promote <slug> --from-ticket <no>`：慢路，由确认过的日志提炼（带客户背书）
+- [ ] `faqs publish <slug>`／`faqs unpublish <slug>`：上架与撤下（对外的取用只看在位且已上架的）
+- [ ] `faqs revise <slug> <file>`：修订即顶替，旧版退位
 
 ### 全景图
 
@@ -37,7 +37,7 @@ CLI 是三个板块的**命令行入口**：支持人员不进浏览器也能走
 
 ## 待定
 
-- `qa new` 的输入形状（单条对象、数组，还是目录扫描）
+- `faqs new` 的输入形状（单条对象、数组，还是目录扫描）
 - 是否给 `ticket list` 加时间范围与客户过滤（等 provider 读面的过滤参数定下来）
 - 是否随 crates.io 发正式版（现已有 `qtcloud-support-cli 0.1.0-alpha.1`）
 

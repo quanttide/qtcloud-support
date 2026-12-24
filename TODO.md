@@ -11,9 +11,9 @@
 各端位把三板块收进 alpha，主线是 provider 的数据面：
 
 - [ ] provider：工单写面与读面（`POST /tickets`、`GET /tickets`、`GET /tickets/{no}`）、日志追加（只增不改）、状态流转与四格结局（`/close`、`/confirm`）
-- [ ] provider：问答面（`POST /qa` 快路、`/qa/{slug}/promote` 慢路、`PUT /qa/{slug}` 顶替、`/qa/{slug}/publish` 上架）
+- [ ] provider：问答面（`POST /faqs` 快路、`/faqs/{slug}/promote` 慢路、`PUT /faqs/{slug}` 顶替、`POST /faqs/{slug}/publish` 上架）
 - [ ] provider：全景图面（`GET /atlas`、`GET /atlas/missing`）
-- [ ] cli：三个板块的命令（`ticket …`、`qa …`、`atlas …`），与 provider 同名同形字段
+- [ ] cli：三个板块的命令（`ticket …`、`faqs …`、`atlas …`），与 provider 同名同形字段
 - [ ] lite：删内嵌种子改读接口，加问答与全景图只读视图，三态齐
 - [ ] site：首屏与三节按三板块重写，「对外怎么接入」一节说明不做门户
 - [ ] studio：删本机种子接 provider 接口，工单屏可提交/应答/收格，问答屏可提炼与上架
@@ -25,7 +25,7 @@
 - [ ] 端到端真跑一遍（本地 `file` 驱动 + 线上真桶各一次）：工单闭环、快路去重、慢路提炼、上架后退位、全景图缺口
 - [ ] studio 首次上线：web 平台文件、站点桶、`deploy-studio.yml`（整站 no-cache、根路径改写只做 `^/$`）
 - [ ] lite 线上真浏览器验过（390px 与桌面各一遍），错误态不是空列表
-- [ ] 网关登记（`/tickets*`、`/qa*`、`/atlas*`）写进范畴仓登记表并跑完；写方法的触发器 `methods` 已放开
+- [ ] 网关登记（`/tickets*`、`/faqs*`、`/atlas*`）写进范畴仓登记表并跑完；写方法的触发器 `methods` 已放开
 - [ ] 证书、CI 前置写进 `manifests/terraform/README.md` 与各端位 README
 
 **升 rc 的判据**：beta 段五项完成；接口形状冻结（路径、字段、错误码此后只许缺陷修复与文档改动）。

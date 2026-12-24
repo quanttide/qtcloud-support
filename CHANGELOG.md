@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Added
+- `docs/api-references/provider.md`：服务端接口参考首版（草案）——三板块的端点表、基础约定与错误码表，问答资源定名 `/faqs/` 并定义 **FAQ 领域模型**（一个问题一条、`conditions` 适用条件分叉、`confidence` 未确认/已确认、在位与退位、`published` 上架、`usage_count` 只由埋点自增）；五个端位 ROADMAP 与 `TODO.md` 的问答资源名同步改 `faqs`
 - 版本规划落盘：仓根 `TODO.md` 写 0.1.0 线的预发布晋级四段（alpha → beta → rc → 正式版，各段判据、五条阻塞缺陷口径、观察期与自举），五个端位各一份 `ROADMAP.md` 写正式版计划——三个板块（工单 / 总结问答 / 全景图）在 provider、cli、lite、site、studio 各自的交付条目、待定与不做的事；README 增「版本规划」一节导航
 
 ### Removed
