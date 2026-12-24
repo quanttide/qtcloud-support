@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Added
+- 仓根 `pyproject.toml` 与 `tests/` pytest 端到端测试：本地同源网关 + 身份云 stub + 真实 Go provider（file 驱动）与 Rust CLI 二进制，逐项验证 provider 主链（骨架回查、工单闭环与日志只增不改、FAQ 快慢路与单一在位、蓝图派生）、CLI 的 `version`／`whoami` 成功与鉴权错误路径，以及 studio / lite 种子与 provider 响应的字段一致性；每测试独立 store，不连线上网关与真实桶，README 同步验证命令
 - `studio` 端位首次上线（`studio/v0.1.0-alpha.1`，`studio.support.cloud.quanttide.com`）：`.github/workflows/deploy-studio.yml` 与 `manifests/terraform/studio.tf` 遵循同族惯例——推分支 / PR 只跑质量门禁（`dart format`、`flutter analyze`、`flutter test`，Flutter 钉死 3.44.9），推 `studio/*` tag 校验 tag / pubspec / CHANGELOG 同号、Terraform 只 apply studio 资源（桶 `qtcloud-support-studio`、私有回源 CDN、根路径改写只做 `^/$`、DNS，独立状态键 `qtcloud-support/studio.tfstate`）、构建 Flutter Web 并整站 `no-cache` 上传 OSS 刷新 CDN；`src/studio/CHANGELOG.md` 首版，Dart 源码按 3.12.2 格式化；README、端位 ROADMAP 与 TODO 同步
 - `docs` 端位首版（`docs/v0.1.0-alpha.1`）：`docs/README.md` 与 `docs/myst.yml` 建 MyST 文档站，收录用户指南、开发指南、provider 与 CLI 接口参考；`.github/workflows/deploy-docs.yml` 与 `manifests/terraform/docs.tf` 遵循同族惯例，推 `docs/*` tag 构建并上线到 `docs.support.cloud.quanttide.com`（桶 `qtcloud-support-docs`、CDN、DNS，首次部署不含 `https_force`）
 - `docs/api-references/cli.md`：命令行参考首版（草案）——已实现的 `version`／`whoami`（`cli/v0.1.0-alpha.1`）、全局 `--api-base`、环境变量与共享凭据口径、输出与退出码，以及正式版三板块命令与 provider 端点的映射

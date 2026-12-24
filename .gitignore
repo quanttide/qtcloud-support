@@ -9,3 +9,7 @@ manifests/terraform/.terraform.lock.hcl
 # Node（src/site、src/lite、src/studio）
 node_modules/
 dist/
+
+# Python（根 pyproject.toml 与 tests/）
+__pycache__/
+.pytest_cache/

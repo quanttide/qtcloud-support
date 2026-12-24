@@ -17,6 +17,8 @@ docs/README.md                   # 文档站首页与入口导航
 docs/myst.yml                    # MyST 文档站配置
 docs/api-references/provider.md  # 服务端接口参考（含 FAQ 领域模型与服务蓝图）
 docs/api-references/cli.md       # 命令行参考（骨架命令、共享凭据与三板块命令面）
+pyproject.toml                   # 根 Python 工程与 pytest 配置
+tests/                           # pytest 端到端测试（studio / lite / cli ↔ provider）
 ```
 
 ## 端位
@@ -49,6 +51,18 @@ provider 与 cli 本版只立骨架：服务端只有 `/healthz`、`/version`、
 ## 文档站
 
 `docs/` 用 MyST Markdown 写，推 `docs/v<版本>` 触发 `deploy-docs.yml`：构建 MyST HTML → terraform 只 apply docs 资源（桶、CDN、DNS）→ 上传 OSS → 刷新 CDN；线上 [docs.support.cloud.quanttide.com](https://docs.support.cloud.quanttide.com)。首次部署只建桶 / CDN / DNS，单域名证书绑定 CDN 后再单独 apply `https_force`。
+
+## 端到端测试
+
+`pyproject.toml` 与 `tests/` 在仓根用 pytest 串起 studio / lite / cli 与 provider 的对接：本地起同源网关（`/qtcloud-support/*` 转发 provider、`/qtcloud-auth/*` 转发身份云 stub），编译真实 Go provider（`file` 驱动）与 Rust CLI 二进制，每个测试用独立 store，不碰线上网关、真实桶与凭据。
+
+```bash
+uv sync --no-install-project && uv run pytest -q
+# 或已装 pytest / requests 时直接
+pytest -q
+```
+
+覆盖 provider 主链（骨架回查、工单闭环与日志只增不改、FAQ 快慢路、蓝图派生）、CLI 的 `version`／`whoami` 成功与鉴权错误路径，以及 studio / lite 种子与 provider 响应的逐字段一致性；`-m contract` 可只跑端位契约组。
 
 ## 版本规划
 

@@ -1,0 +1,17 @@
+[project]
+name = "qtcloud-support-e2e"
+version = "0.1.0"
+description = "qtcloud-support 端到端测试：studio / lite / cli 与 provider 对接"
+requires-python = ">=3.11"
+dependencies = [
+    "pytest>=8.0",
+    "requests>=2.31",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+markers = [
+    "e2e: 起本地 provider 与身份云 stub，真实调用二进制与 HTTP 接口",
+    "contract: 端位种子与模型同 provider 响应的一致性检查",
+]
