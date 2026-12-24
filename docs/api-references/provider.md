@@ -6,7 +6,7 @@
 | 对应实现 | `src/provider`（Go 单二进制 + FC 3.0） |
 | API 类型 | REST 风格资源读写口，路径直挂资源、不带 `/api/v1` 前缀 |
 | 存储基座 | 对象存储（桶 `qtcloud-support-provider`，私有） |
-| 状态 | **已实现**：`/healthz`、`/version`、`/me`（`provider/v0.1.0-alpha.1`）。**草案，未实现**：本文件第 4～6 节的全部业务端点（工单 `/tickets*`、问答 `/faqs*`、服务蓝图 `/blueprint*`）——它们写进了 `src/provider/ROADMAP.md` 的 `0.1.0` 正式版范围 |
+| 状态 | **已实现**：骨架三件（`/healthz`、`/version`、`/me`）与本文件第 4～6 节的全部业务端点（工单 `/tickets*`、问答 `/faqs*`、服务蓝图 `/blueprint*`），代码在 `provider/v0.1.0-alpha.2`；响应与错误体走 `quanttide-core-toolkit` 的 `httpx`，身份回查走 `quanttide-auth-toolkit` 的 `identity` |
 
 ---
 
@@ -74,7 +74,7 @@ https://api.quanttide.com/qtcloud-support
 
 ---
 
-## 3. 已实现的端点
+## 3. 骨架与回查端点
 
 | 方法与路径 | 返回 |
 |---|---|
@@ -82,9 +82,11 @@ https://api.quanttide.com/qtcloud-support
 | `GET /version` | 200，`{"version":"<版本>"}`，与 tag 逐字相同 |
 | `GET /me` | 带令牌 200 返回身份云账号信息；无令牌 401 |
 
+> 工单号 `no` 形如 `2026-12-24#1`，作路径段时客户端须把 `#` 百分号编码为 `%23`（服务端按解码后的段取号）。
+
 ---
 
-## 4. 板块一 工单（草案，未实现）
+## 4. 板块一 工单（已实现，`provider/v0.1.0-alpha.2`）
 
 状态流转：`待应答` → `已应答` → `送确认` → 四格结局之一。**办完 ⇔ 有一份经客户确认的工作日志**；未确认的登记，不计完成。
 
@@ -132,7 +134,7 @@ https://api.quanttide.com/qtcloud-support
 
 ---
 
-## 5. 板块二 问答 `/faqs/`（草案，未实现）
+## 5. 板块二 问答 `/faqs/`（已实现，`provider/v0.1.0-alpha.2`）
 
 **FAQ 领域模型**：一个问题一条，带适用条件；快照式只留一份在位；进档案两条路（慢路带客户背书、快路标未确认）；对外只取用在位且已上架的。
 
@@ -182,7 +184,7 @@ https://api.quanttide.com/qtcloud-support
 
 ---
 
-## 6. 板块三 服务蓝图 `/blueprint`（草案，未实现）
+## 6. 板块三 服务蓝图 `/blueprint`（已实现，`provider/v0.1.0-alpha.2`）
 
 **全景图正式定性为服务蓝图（Service Blueprint）**：不是 FAQ 的分类树，而是一张有横轴（客户阶段）、有泳道（可见线上下）、节点挂 FAQ、缺口挂能力的施工图——它把零散的 FAQ 按客户旅程重新串成「客户要什么 → 我们怎么接」的完整视图。原 `atlas` 名称废止（从未上线），一律用 `blueprint`。
 

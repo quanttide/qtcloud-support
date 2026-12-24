@@ -2,4 +2,4 @@
 package version
 
 // Version 当前版本，对应 tag provider/v0.1.0-alpha.1。
-var Version = "0.1.0-alpha.1"
+var Version = "0.1.0-alpha.2"

@@ -11,11 +11,20 @@ import (
 
 	"github.com/quanttide/quanttide-auth-toolkit/packages/go/pkg/identity"
 
+	"github.com/quanttide/qtcloud-support-provider/internal/store"
 	"github.com/quanttide/qtcloud-support-provider/internal/version"
 )
 
-// startMockAuth 起一个身份云 mock：/userinfo 按 Authorization 判定，
-// 与生产部署形态（api.quanttide.com/qtcloud-auth）一致。
+// newTestStore 测试用的持久化：file 驱动 + 临时目录，不碰真实桶。
+func newTestStore(t *testing.T) store.Store {
+	t.Helper()
+	st, err := store.New(store.Config{Driver: "file", Path: t.TempDir(), Key: "support.json"})
+	if err != nil {
+		t.Fatalf("初始化测试 store 失败：%v", err)
+	}
+	return st
+}
+
 func startMockAuth(t *testing.T) *httptest.Server {
 	t.Helper()
 	mux := http.NewServeMux()
@@ -53,7 +62,7 @@ func newTestServer(t *testing.T) (*httptest.Server, string) {
 	up := startMockAuth(t)
 	auth := identity.New(up.URL + "/qtcloud-auth")
 	auth.HTTPClient = &http.Client{Timeout: 15 * time.Second}
-	srv := httptest.NewServer(Router(auth))
+	srv := httptest.NewServer(Router(auth, newTestStore(t)))
 	t.Cleanup(srv.Close)
 	return srv, up.URL
 }
@@ -243,7 +252,7 @@ func TestMeMapsUpstreamFailuresTo502(t *testing.T) {
 
 		auth := identity.New(deadURL + "/qtcloud-auth")
 		auth.HTTPClient = &http.Client{Timeout: 200 * time.Millisecond}
-		provider := httptest.NewServer(Router(auth))
+		provider := httptest.NewServer(Router(auth, newTestStore(t)))
 		t.Cleanup(provider.Close)
 
 		resp := getMe(t, provider.URL, "Bearer ok")

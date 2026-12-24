@@ -57,14 +57,15 @@ func runServer() {
 		os.Exit(1)
 	}
 
-	if _, err := newMainStore(cfg); err != nil {
+	st, err := newMainStore(cfg)
+	if err != nil {
 		slog.Error("初始化存储失败，拒绝启动", "err", err)
 		os.Exit(1)
 	}
 
 	srv := &http.Server{
 		Addr:              cfg.Addr(),
-		Handler:           api.Router(newIdentityClient(cfg)),
+		Handler:           api.Router(newIdentityClient(cfg), st),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 

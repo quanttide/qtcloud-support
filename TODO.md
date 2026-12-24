@@ -10,9 +10,9 @@
 
 各端位把三板块收进 alpha，主线是 provider 的数据面：
 
-- [ ] provider：工单写面与读面（`POST /tickets`、`GET /tickets`、`GET /tickets/{no}`）、日志追加（只增不改）、状态流转与四格结局（`/close`、`/confirm`）
-- [ ] provider：问答面（`POST /faqs` 快路、`/faqs/{slug}/promote` 慢路、`PUT /faqs/{slug}` 顶替、`POST /faqs/{slug}/publish` 上架）
-- [ ] provider：服务蓝图面（`GET /blueprint`、`/blueprint/missing`、`/blueprint/stages/{stage}`、`/blueprint/nodes/{node}`，加阶段/节点/关系/挂载/缺口的维护接口）
+- [x] provider：工单写面与读面（`POST /tickets`、`GET /tickets`、`GET /tickets/{no}`）、日志追加（只增不改）、状态流转与四格结局（`/close`、`/confirm`）
+- [x] provider：问答面（`POST /faqs` 快路、`/faqs/{slug}/promote` 慢路、`PUT /faqs/{slug}` 顶替、`POST /faqs/{slug}/publish` 上架）
+- [x] provider：服务蓝图面（`GET /blueprint`、`/blueprint/missing`、`/blueprint/stages/{stage}`、`/blueprint/nodes/{node}`，加阶段/节点/关系/挂载/缺口的维护接口）
 - [ ] cli：三个板块的命令（`ticket …`、`faqs …`、`blueprint …`），与 provider 同名同形字段
 - [ ] lite：删内嵌种子改读接口，加问答与全景图只读视图，三态齐
 - [ ] site：首屏与三节按三板块重写，「对外怎么接入」一节说明不做门户

@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+## [provider/v0.1.0-alpha.2] - 2026-12-24
+
+### Added
+
+- 板块一工单数据面（`internal/tickets`）：`POST /tickets`（提交，服务端按 `<年-月-日>#<当日序>` 发号，代填记 `submitted_by`）、`GET /tickets`（可 `?status=`/`?outcome=`/`?limit=`）、`GET /tickets/{no}`（含 logs）、`POST /tickets/{no}/logs`（追加四栏位工作日志，只增不改）、`POST /tickets/{no}/close`（四格结局收格）、`POST /tickets/{no}/confirm`／`decline`（客户两个动作）；工单带 `done` 布尔（办完 ⇔ 有一份经确认的日志）
+- 板块二 FAQ 数据面（`internal/faqs`）：`GET /faqs`（对外只出在位且已上架；带令牌 `?include=all` 看全量）、`GET /faqs/{slug}`、`POST /faqs`（快路，`confidence=未确认`）、`PUT /faqs/{slug}`（修订顶替、旧版落 `.retired/`）、`POST /faqs/{slug}/promote`（慢路转 `已确认`）、`/publish` 与 `/unpublish`；`usage_count` 无写口
+- 板块三服务蓝图（`internal/blueprint`）：读口四条一律派生（`GET /blueprint` 支持 `?stage=`/`?lane=`/`?view=`、`/blueprint/missing`、`/blueprint/stages/{stage}`、`/blueprint/nodes/{node...}`）；维护五组（阶段新建/改/调序，节点新建/改/删，关系 `hierarchy`/`sequence` 新建/删，问答挂载/解挂，缺口新建与 `resolve`/`reopen`）
+- 装配层：`api.Router` 收下 `store.Store` 并挂三组路由，`cmd/server` 把存储实例传进装配
+- 响应与鉴权一律走 toolkit：成功与错误体用 `quanttide-core-toolkit/packages/go/pkg/httpx`（Nested 形状 `{"error":{"code","message"}}`），身份回查与 401/502 码表用 `quanttide-auth-toolkit/packages/go/pkg/identity`（写面要 Bearer，失败走 `identity.WriteHTTPError`）；不再自写响应封装
+- 测试：三个包各自 file 驱动 + mock 身份云用例（发号递增、日志不可改、四格平权、FAQ 上架口径、蓝图泳道规则与聚合降级、无令牌 401）；`internal/api` 与装配层用例随 store 参数同步
+
 ## [provider/v0.1.0-alpha.1] - 2026-12-24
 
 ### Added
