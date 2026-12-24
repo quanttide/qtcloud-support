@@ -5,7 +5,7 @@
 #   site/* tag → Actions（terraform apply + npm ci + vite build + ossutil cp）
 #   → 本桶（静态网站托管）→ 阿里云 CDN（support.cloud.quanttide.com）
 #
-# 说明（对齐 apps/qtsupport 的 site-bucket.tf + cdn.tf）：
+# 说明（对齐原 apps/qtsupport 的 site-bucket.tf + cdn.tf；该仓 2026-12 下线归档，此处仅记来源）：
 #   - 桶私有，CDN 私有回源鉴权（private_oss_auth=on）
 #   - 根路径改写：私有回源下 / 会 403，改写到 /index.html
 #   - 证书：support.cloud.quanttide.com 是三层子域，*.quanttide.com 泛域名不覆盖，

@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Removed
+- `qtsupport` 门户下线并归档（仓库转移到 `quanttide-archive/qtsupport`）：本仓成为唯一的提交面与数据面，对外提交与取用一律经 provider 接口（`https://api.quanttide.com/qtcloud-support`），不另立面向客户的门户；README、docs/user-guide、docs/dev-guide（原客户端分端表改为「接口与展现面」）、src/lite 与 src/site 的 README 同步
+
 ### Added
 - `src/site` 对外展示站首版（`site/v0.1.0`，support.cloud.quanttide.com）：服务循环四段、留下的资产、两端分工、两条判据
 - `src/lite` 内部轻端首版（`lite/v0.1.0`，lite.support.cloud.quanttide.com）：工单清单 + 日志四栏位 + 四格结局，种子数据脱敏

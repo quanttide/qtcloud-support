@@ -41,4 +41,4 @@ provider 与 cli 本版只立骨架：服务端只有 `/healthz`、`/version`、
 
 ## 关联仓库
 
-- [qtsupport](https://github.com/quanttide/qtsupport)：对外门户——货架（support.quanttide.com）。库存里经客户确认的解决方案上架到这里；独立仓库。
+- `qtsupport`（原对外门户/货架）：2026-12 下线，仓库已归档到 [quanttide-archive/qtsupport](https://github.com/quanttide-archive/qtsupport)。对外提交与取用改经本仓 provider 接口（`https://api.quanttide.com/qtcloud-support`），不另立面向客户的门户
