@@ -153,12 +153,13 @@ jobs:
         run: flutter pub get
 
       # --no-web-resources-cdn：CanvasKit 用仓内本地 canvaskit/，不从 gstatic 拉
-      # 接口基址构建期注入（接 provider 后读；默认线上网关地址）
+      # provider 与身份云基址构建期注入（默认线上地址）；登录走身份云 OAuth2 password
       - name: Build Web
         working-directory: src/studio
         run: |
           flutter build web --release --no-web-resources-cdn \
-            --dart-define=QTCLOUD_SUPPORT_API_BASE=${{ vars.QTCLOUD_SUPPORT_API_BASE || 'https://api.quanttide.com/qtcloud-support' }}
+            --dart-define=QTCLOUD_SUPPORT_API_BASE=${{ vars.QTCLOUD_SUPPORT_API_BASE || 'https://api.quanttide.com/qtcloud-support' }} \
+            --dart-define=QTCLOUD_AUTH_BASE_URL=${{ vars.QTCLOUD_AUTH_BASE_URL || 'https://api.quanttide.com/qtcloud-auth' }}
 
       - name: Setup ossutil
         uses: manyuanrong/setup-ossutil@v3.0

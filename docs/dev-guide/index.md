@@ -76,4 +76,4 @@ docs/dev-guide/   # 本文档——开发原则与路线
 
 ## 当前状态与下一步
 
-studio 已有骨架（问答 / 工单 / 知识库四屏，种子数据为 journal 案例快照）并首次上线到 `studio.support.cloud.quanttide.com`（`studio/*` tag）；site（对外展示）与 lite（内部轻端）骨架就位，按 `site/*` / `lite/*` tag 发布到 `support.cloud.quanttide.com` 与 `lite.support.cloud.quanttide.com`。下一步仍是实现最小闭环（资产库先以最简形态存在——哪怕只是一组结构化文档，能被 AI 检索和写入即可），在真实客户问题上验证循环。
+studio 三板块（问答 / 工单 / 知识库即服务蓝图）已接 provider 数据面并上线到 `studio.support.cloud.quanttide.com`（`studio/*` tag，独立登录走身份云）；site（对外展示）与 lite（内部轻端）骨架就位，按 `site/*` / `lite/*` tag 发布到 `support.cloud.quanttide.com` 与 `lite.support.cloud.quanttide.com`。下一步仍是实现最小闭环（资产库先以最简形态存在——哪怕只是一组结构化文档，能被 AI 检索和写入即可），在真实客户问题上验证循环。

@@ -1,16 +1,22 @@
 import 'package:flutter/material.dart';
 
-import '../data/models.dart';
+import '../api/provider_client.dart';
 import 'knowledge_screen.dart';
 import 'qa_screen.dart';
 import 'ticket_screen.dart';
 
-/// 主界面：左侧导航（问答 / 工单 / 知识库）+ 三个页面。
+/// 主界面：左侧导航（问答 / 工单 / 知识库）+ 三个页面；顶栏显示登录身份与退出。
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key, required this.solutions, required this.cases});
+  const HomeScreen({
+    super.key,
+    required this.client,
+    required this.username,
+    required this.onSignOut,
+  });
 
-  final List<Solution> solutions;
-  final List<SupportCase> cases;
+  final ProviderClient client;
+  final String username;
+  final VoidCallback onSignOut;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -22,7 +28,16 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('量潮客户支持云 · Studio')),
+      appBar: AppBar(
+        title: const Text('量潮客户支持云 · Studio'),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Center(child: Text(widget.username)),
+          ),
+          TextButton(onPressed: widget.onSignOut, child: const Text('退出登录')),
+        ],
+      ),
       body: Row(
         children: [
           NavigationRail(
@@ -52,9 +67,9 @@ class _HomeScreenState extends State<HomeScreen> {
             child: IndexedStack(
               index: _index,
               children: [
-                QaScreen(solutions: widget.solutions),
-                TicketScreen(cases: widget.cases, solutions: widget.solutions),
-                KnowledgeScreen(solutions: widget.solutions),
+                QaScreen(client: widget.client),
+                TicketScreen(client: widget.client),
+                KnowledgeScreen(client: widget.client),
               ],
             ),
           ),
