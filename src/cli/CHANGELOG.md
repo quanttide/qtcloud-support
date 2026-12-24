@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+## [0.1.0-beta.1] - 2026-12-24
+
 ### Added
 
 - 工单命令组 `ticket`：`submit`（代填 `--as` 落 `submitted_by`）、`list`（`--status`／`--outcome`／`--limit`）、`get`（工单号 `#` 百分号编码）、`reply`（`--asked`／`--answered`／`--basis`，可选 `--outcome`／`--corrects`，只增不改）、`close`（四格结局）、`confirm`／`decline`（客户两个动作）；全部带共享凭据令牌

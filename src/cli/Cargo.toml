@@ -1,6 +1,6 @@
 [package]
 name = "qtcloud-support-cli"
-version = "0.1.0-alpha.2"
+version = "0.1.0-beta.1"
 edition = "2024"
 description = "量潮客户支持云命令行：经网关查询当前身份云账号，打印包版本"
 license = "CC-BY-4.0"
