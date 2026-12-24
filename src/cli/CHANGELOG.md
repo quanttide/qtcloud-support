@@ -2,17 +2,9 @@
 
 > 本文件为 `cli` scope（Rust 命令行 `qtcloud-support`）的版本记录。
 
-## [0.1.0-alpha.2] - 2026-12-24
-
-### Added
-- 新增 `faqs` 问答档案命令组，支持将 FAQ 上传至 provider。
-- 新增 provider 接口参考文档首版，定义 FAQ 领域模型，并将问答资源路径定为 `/faqs/`。
-- 路线图新增正式版规划，覆盖三个板块、五个端位，并规划 0.1.0 线的预发布晋级路径。
-
-### Changed
-- API 全景图文档的定位改为服务蓝图，并用 `/blueprint` 替换原 `atlas`。
-
 ## [Unreleased]
+
+## [0.1.0-alpha.2] - 2026-12-24
 
 ### Added
 
