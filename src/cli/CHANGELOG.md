@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Added
+
+- 问答档案命令组 `faqs`（`list`／`get`／`new`／`promote`／`publish`／`unpublish`／`revise`）：对接 provider `/faqs*`，字段与 provider 同名同形（不转驼峰）；`faqs new <file>` 读单个 JSON 对象文件提交 `POST /faqs`（快路，标未确认、未上架），写命令与默认 `faqs list` 从共享凭据取令牌、缺令牌不发请求并指去身份云登录，`faqs list --published` 只看已上架公开口径（无需令牌）
+- 进程级测试覆盖 `faqs new` 上传请求体与 Bearer 令牌、缺令牌不发请求、`faqs list --published` 公开读口；仓根 pytest 端到端覆盖 `faqs` 上传→背书→上架→修订→撤下全链
+
 ## [0.1.0-alpha.1] - 2026-12-24
 
 首个 alpha：`version` 与 `whoami` 两条命令可用，与 provider 首版可用面（`/healthz`、`/version`、`/me`）对齐；不预埋空的业务子命令组。HTTP 客户端用 reqwest（rustls），不依赖系统 OpenSSL。

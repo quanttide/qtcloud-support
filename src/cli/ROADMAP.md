@@ -1,6 +1,6 @@
 # ROADMAP — qtcloud-support cli
 
-当前版本 `0.1.0-alpha.1`：命令面只有 `version` 与 `whoami`，与 provider 首版可用面（`/healthz`、`/version`、`/me`）对齐；全局 `--api-base`（默认 `https://api.quanttide.com/qtcloud-support`）。
+当前版本 `0.1.0-alpha.2`：命令面含 `version`、`whoami` 与问答档案 `faqs` 命令组（对接 provider `/faqs*`）；全局 `--api-base`（默认 `https://api.quanttide.com/qtcloud-support`）。
 
 CLI 是三个板块的**命令行入口**：支持人员不进浏览器也能走完一条工单、出一条问答、看服务蓝图；所有动作经 provider 接口，不读写本地数据文件。
 
@@ -17,11 +17,11 @@ CLI 是三个板块的**命令行入口**：支持人员不进浏览器也能走
 
 ### 总结问答
 
-- [ ] `faqs list [--published]`、`faqs get <slug>`：看档案
-- [ ] `faqs new <file>`：快路进档案（原始问答去重，标未确认）
-- [ ] `faqs promote <slug> --from-ticket <no>`：慢路，由确认过的日志提炼（带客户背书）
-- [ ] `faqs publish <slug>`／`faqs unpublish <slug>`：上架与撤下（对外的取用只看在位且已上架的）
-- [ ] `faqs revise <slug> <file>`：修订即顶替，旧版退位
+- [x] `faqs list [--published]`、`faqs get <slug>`：看档案
+- [x] `faqs new <file>`：快路进档案（原始问答去重，标未确认）
+- [x] `faqs promote <slug> --from-ticket <no>`：慢路，由确认过的日志提炼（带客户背书）
+- [x] `faqs publish <slug>`／`faqs unpublish <slug>`：上架与撤下（对外的取用只看在位且已上架的）
+- [x] `faqs revise <slug> <file>`：修订即顶替，旧版退位
 
 ### 服务蓝图
 
@@ -40,9 +40,9 @@ CLI 是三个板块的**命令行入口**：支持人员不进浏览器也能走
 
 ## 待定
 
-- `faqs new` 的输入形状（单条对象、数组，还是目录扫描）
+- 是否给 `faqs new`／`faqs revise` 加批量输入（多对象数组或目录扫描）——当前只收单个 JSON 对象文件
 - 是否给 `ticket list` 加时间范围与客户过滤（等 provider 读面的过滤参数定下来）
-- 是否随 crates.io 发正式版（现已有 `qtcloud-support-cli 0.1.0-alpha.1`）
+- 是否随 crates.io 发正式版（现已有 `qtcloud-support-cli 0.1.0-alpha.2`）
 
 ## 不做的事
 

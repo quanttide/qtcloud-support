@@ -230,3 +230,155 @@ fn 服务端四百零一按错误体打印并退出非零() {
     assert!(stderr.contains("HTTP 401"), "{stderr}");
     assert!(stderr.contains("UNAUTHENTICATED：令牌无效"), "{stderr}");
 }
+
+type CaptureServer = (String, thread::JoinHandle<Vec<(String, String)>>);
+
+/// 起一个假网关并收下请求体：返回 (head, body) 列表。
+fn spawn_server_capture(expected: usize, status: u16, body: &str) -> CaptureServer {
+    let listener = TcpListener::bind("127.0.0.1:0").expect("应能绑定本机端口");
+    let addr = listener.local_addr().expect("应能取本地地址");
+    let body = body.to_string();
+    let handle = thread::spawn(move || {
+        let mut captured = Vec::new();
+        for _ in 0..expected {
+            let (mut stream, _) = listener.accept().expect("应能接到请求");
+            stream
+                .set_read_timeout(Some(std::time::Duration::from_secs(5)))
+                .ok();
+            let mut raw = Vec::new();
+            let mut buffer = [0u8; 1024];
+            let head_end = loop {
+                let read = stream.read(&mut buffer).expect("应能读请求");
+                if read == 0 {
+                    break raw.len();
+                }
+                raw.extend_from_slice(&buffer[..read]);
+                if let Some(position) = raw.windows(4).position(|window| window == b"\r\n\r\n") {
+                    break position + 4;
+                }
+            };
+            let head = String::from_utf8_lossy(&raw[..head_end.saturating_sub(4)]).to_string();
+            let content_length = head
+                .lines()
+                .find_map(|line| {
+                    let (name, value) = line.split_once(':')?;
+                    name.eq_ignore_ascii_case("content-length")
+                        .then(|| value.trim().parse::<usize>().ok())
+                        .flatten()
+                })
+                .unwrap_or(0);
+            while raw.len() < head_end + content_length {
+                let read = stream.read(&mut buffer).expect("应能读请求体");
+                if read == 0 {
+                    break;
+                }
+                raw.extend_from_slice(&buffer[..read]);
+            }
+            let request_body =
+                String::from_utf8_lossy(&raw[head_end..(head_end + content_length).min(raw.len())])
+                    .to_string();
+            let reason = match status {
+                200 => "OK",
+                201 => "Created",
+                409 => "Conflict",
+                _ => "Status",
+            };
+            let response = format!(
+                "HTTP/1.1 {status} {reason}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                body.len()
+            );
+            stream.write_all(response.as_bytes()).expect("应能回响应");
+            stream.flush().ok();
+            captured.push((head, request_body));
+        }
+        captured
+    });
+    (format!("http://{addr}"), handle)
+}
+
+#[test]
+fn faqs_new_上传请求体并带令牌() {
+    let file = temp_path("faq-new");
+    let file_body = r#"{"slug":"voucher","question":"代金券怎么用？","answer":"下单时抵扣"}"#;
+    std::fs::write(&file, file_body).expect("应能写问答文件");
+
+    let (base, server) = spawn_server_capture(
+        1,
+        201,
+        r#"{"slug":"voucher","confidence":"未确认","published":false}"#,
+    );
+    let creds_path = write_creds(&base, "qtpat_test_123");
+
+    let output = run_clean(&["--api-base", &base, "faqs", "new", file.to_str().unwrap()])
+        .env(CREDENTIALS_ENV, &creds_path)
+        .output()
+        .expect("应能启动 qtcloud-support");
+    let requests = server.join().expect("假网关线程应正常结束");
+    let _ = std::fs::remove_file(&creds_path);
+    let _ = std::fs::remove_file(&file);
+
+    assert_eq!(output.status.code(), Some(0), "成功应退出 0");
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(stdout.contains("\"confidence\":\"未确认\""), "{stdout}");
+    assert_eq!(requests.len(), 1);
+    let (head, body) = &requests[0];
+    assert!(head.starts_with("POST /faqs "), "应提交 /faqs：{head}");
+    assert!(
+        head.to_ascii_lowercase()
+            .contains("authorization: bearer qtpat_test_123"),
+        "应带 Bearer 令牌：{head}"
+    );
+    assert_eq!(
+        serde_json::from_str::<serde_json::Value>(body).expect("请求体应是 JSON"),
+        serde_json::from_str::<serde_json::Value>(file_body).expect("文件应是 JSON")
+    );
+}
+
+#[test]
+fn faqs_new_无令牌直接报错且不发请求() {
+    let file = temp_path("faq-no-token");
+    std::fs::write(&file, r#"{"slug":"voucher"}"#).expect("应能写问答文件");
+    let creds_path = temp_path("empty-faqs");
+    std::fs::write(&creds_path, "{}").expect("应能写空凭据文件");
+
+    let output = run_clean(&[
+        "--api-base",
+        "http://127.0.0.1:1",
+        "faqs",
+        "new",
+        file.to_str().unwrap(),
+    ])
+    .env(CREDENTIALS_ENV, &creds_path)
+    .output()
+    .expect("应能启动 qtcloud-support");
+    let _ = std::fs::remove_file(&creds_path);
+    let _ = std::fs::remove_file(&file);
+
+    assert_eq!(output.status.code(), Some(1), "无令牌应退出 1");
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("取令牌失败"), "{stderr}");
+    assert!(stderr.contains("qtcloud-auth login"), "{stderr}");
+    assert!(!stderr.contains("请求失败"), "{stderr}");
+}
+
+#[test]
+fn faqs_list_public_无需令牌() {
+    let (base, server) = spawn_server_capture(1, 200, "[]");
+    let creds_path = temp_path("missing-faqs");
+
+    let output = run_clean(&["--api-base", &base, "faqs", "list", "--published"])
+        .env(CREDENTIALS_ENV, &creds_path)
+        .output()
+        .expect("应能启动 qtcloud-support");
+    let requests = server.join().expect("假网关线程应正常结束");
+
+    assert_eq!(output.status.code(), Some(0), "公开读口应退出 0");
+    assert_eq!(String::from_utf8_lossy(&output.stdout).trim(), "[]");
+    assert_eq!(requests.len(), 1);
+    let (head, _) = &requests[0];
+    assert!(head.starts_with("GET /faqs "), "应请求 /faqs：{head}");
+    assert!(
+        !head.to_ascii_lowercase().contains("authorization:"),
+        "公开读口不应带令牌：{head}"
+    );
+}

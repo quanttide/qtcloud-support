@@ -5,7 +5,7 @@
 | 文档版本 | v0.1（草案） |
 | 对应实现 | `src/cli`（Rust 单二进制 `qtcloud-support`，crate `qtcloud-support-cli`） |
 | 接口类型 | 命令行；所有网络动作经 provider 接口，不直连对象存储、不读写本地业务数据文件 |
-| 状态 | **已实现**：`version` 与 `whoami`（`cli/v0.1.0-alpha.1`）；三板块业务命令为正式版规划（第 5 节，未实现） |
+| 状态 | **已实现**：`version` 与 `whoami`（`cli/v0.1.0-alpha.1`）、问答档案 `faqs` 命令组（`cli/v0.1.0-alpha.2`）；工单与服务蓝图命令为正式版规划（第 4 节，未实现） |
 
 ---
 
@@ -13,7 +13,7 @@
 
 **CLI 是三个板块的命令行入口，不是另一个提交面或数据面。** 支持人员不进浏览器也能走完一条工单、出一条问答、看服务蓝图；所有动作经 provider 接口，服务端是唯一事实。代填是权限，不是端位属性：有权限者用同一套命令即可代外部提交。
 
-本版（`0.1.0-alpha.1`）只立骨架，命令面与 provider 首版可用面（`/healthz`、`/version`、`/me`）对齐；provider 的三板块（`provider/v0.1.0-alpha.2`）已实现，CLI 对应命令在 `0.1.0` 正式版补齐。
+`0.1.0-alpha.1` 只立骨架，命令面与 provider 首版可用面（`/healthz`、`/version`、`/me`）对齐；`0.1.0-alpha.2` 补上问答档案命令组（`faqs`），对接 provider 的 `/faqs*`（`provider/v0.1.0-alpha.2`）；工单与服务蓝图命令在后续版本补齐。
 
 ---
 
@@ -96,7 +96,34 @@ $ qtcloud-support whoami
 
 ---
 
-## 4. 命令 ↔ provider 端点（正式版规划）
+## 4. 问答档案命令（已实现，`cli/v0.1.0-alpha.2`）
+
+问答命令落在 provider 的 `/faqs*` 资源上，字段与 provider 同名、同形（不转驼峰），不发明第二套字段名。
+
+| 命令 | 作用 | provider 端点 |
+|---|---|---|
+| `faqs list [--published]` | 默认带令牌看全部在位条目；`--published` 只看已上架的公开口径（无需令牌） | `GET /faqs?include=all`、`GET /faqs` |
+| `faqs get <slug>` | 看单条在位版本 | `GET /faqs/{slug}` |
+| `faqs new <file>` | 快路入档，标未确认、未上架 | `POST /faqs` |
+| `faqs promote <slug> --from-ticket <no>` | 慢路，带一条「工单日志」来源转已确认 | `POST /faqs/{slug}/promote` |
+| `faqs publish <slug>`／`faqs unpublish <slug>` | 上架与撤下 | `POST /faqs/{slug}/publish`／`POST /faqs/{slug}/unpublish` |
+| `faqs revise <slug> <file>` | 修订即顶替，旧版退位 | `PUT /faqs/{slug}` |
+
+`<file>` 是单个 JSON 对象文件，内容即 provider 请求体（`slug`、`question`、`answer`、`conditions`、`basis`、`sources` 等，按 `POST /faqs`／`PUT /faqs/{slug}` 的口径）；原样提交，不在 CLI 侧改字段名。写命令与 `faqs list` 一样从共享凭据取令牌，缺令牌直接报错指去登录、不发请求。
+
+```bash
+cat > faq.json <<'JSON'
+{"slug":"voucher-how-to-use","question":"代金券怎么用？","answer":"下单时抵扣。","basis":"查了当期政策"}
+JSON
+qtcloud-support faqs new faq.json
+qtcloud-support faqs promote voucher-how-to-use --from-ticket 2026-09-01#1
+qtcloud-support faqs publish voucher-how-to-use
+qtcloud-support faqs list --published
+```
+
+---
+
+## 5. 命令 ↔ provider 端点（正式版规划）
 
 三板块命令全部落在 provider 同一套端点上，字段与 provider 同名、同形（不转驼峰），不发明第二套字段名。
 
@@ -108,11 +135,6 @@ $ qtcloud-support whoami
 | 工单 | `ticket reply <no> --answered … --basis …` | `POST /tickets/{no}/logs` |
 | 工单 | `ticket close <no> --outcome 已确认\|超时\|客户不回\|转出` | `POST /tickets/{no}/close` |
 | 工单 | `ticket confirm <no>`／`ticket decline <no>` | `POST /tickets/{no}/confirm`／`POST /tickets/{no}/decline` |
-| 问答 | `faqs list [--published]`、`faqs get <slug>` | `GET /faqs`、`GET /faqs/{slug}` |
-| 问答 | `faqs new <file>`（快路，标未确认） | `POST /faqs` |
-| 问答 | `faqs promote <slug> --from-ticket <no>`（慢路，带背书） | `POST /faqs/{slug}/promote` |
-| 问答 | `faqs publish <slug>`／`faqs unpublish <slug>` | `POST /faqs/{slug}/publish`／`POST /faqs/{slug}/unpublish` |
-| 问答 | `faqs revise <slug> <file>`（修订即顶替，旧版退位） | `PUT /faqs/{slug}` |
 | 蓝图 | `blueprint show [--stage …] [--lane …] [--view journey\|service]`（`--json` 出结构体） | `GET /blueprint` |
 | 蓝图 | `blueprint missing [--lane …]` | `GET /blueprint/missing` |
 | 蓝图 | `blueprint node <node>` | `GET /blueprint/nodes/{node}` |
@@ -123,7 +145,7 @@ $ qtcloud-support whoami
 
 ---
 
-## 5. 不做的事
+## 6. 不做的事
 
 - 不做本地缓存与离线模式（服务端是唯一事实）；
 - 不内置鉴权流程：不自动登录，凭据读共享凭据文件，缺令牌就报错指去登录；
@@ -133,8 +155,8 @@ $ qtcloud-support whoami
 
 ---
 
-## 6. 待定
+## 7. 待定
 
-1. `faqs new` 的输入形状（单条对象、数组，还是目录扫描）；
+1. 是否给 `faqs new`／`faqs revise` 加批量输入（多对象数组或目录扫描）——当前只收单个 JSON 对象文件；
 2. 是否给 `ticket list` 加时间范围与客户过滤（随 provider 读面过滤参数一起定）；
-3. 是否随 crates.io 发正式版（现已有 `qtcloud-support-cli 0.1.0-alpha.1`）。
+3. 是否随 crates.io 发正式版（现已有 `qtcloud-support-cli 0.1.0-alpha.2`）。
