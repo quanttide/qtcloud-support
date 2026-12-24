@@ -1,0 +1,191 @@
+# 发布 CLI：推送 tag（cli/*，如 cli/v0.1.0-alpha.1）时：
+#   check → quality-gates → build-binaries（三平台矩阵）→ upload-release-assets → publish-crate（crates.io）
+# 结构对齐 qtcloud-meta 的 release-cli.yml。
+
+name: release-cli
+
+on:
+  push:
+    tags:
+      - 'cli/*'
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  check:
+    if: startsWith(github.ref, 'refs/tags/cli/')
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src/cli
+    outputs:
+      version: ${{ steps.version.outputs.value }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: extract version from tag
+        id: version
+        run: echo "value=${GITHUB_REF_NAME#cli/}" >> $GITHUB_OUTPUT
+      - name: validate version
+        run: ./scripts/validate-version.sh "${{ github.ref_name }}"
+      - name: validate changelog
+        run: |
+          VERSION="${{ steps.version.outputs.value }}"
+          ./scripts/validate-changelog.sh "${VERSION#v}"
+
+  quality-gates:
+    needs: check
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src/cli
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions-rust-lang/setup-rust-toolchain@v1
+        with:
+          components: rustfmt, clippy
+      - name: format
+        run: cargo fmt --check
+      - name: test
+        run: cargo test --locked
+      - name: clippy
+        run: cargo clippy --all-targets --locked -- -D warnings
+      - name: publish dry run
+        run: cargo publish --dry-run --locked
+
+  build-binaries:
+    needs: quality-gates
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            ext: ""
+          - os: macos-latest
+            target: aarch64-apple-darwin
+            ext: ""
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            ext: ".exe"
+    runs-on: ${{ matrix.os }}
+    # macOS runner 常排长队或被取消，别让它卡住后面的 crates.io 发布：
+    # 这一条允许失败，linux / windows 的产物照旧出，publish-crate 也不等二进制。
+    continue-on-error: ${{ matrix.os == 'macos-latest' }}
+    defaults:
+      run:
+        working-directory: src/cli
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions-rust-lang/setup-rust-toolchain@v1
+        with:
+          target: ${{ matrix.target }}
+      - name: build binary
+        run: cargo build --release --target ${{ matrix.target }}
+      - name: upload binary
+        uses: actions/upload-artifact@v5
+        with:
+          name: qtcloud-support-${{ matrix.target }}
+          path: ${{ github.workspace }}/src/cli/target/${{ matrix.target }}/release/qtcloud-support${{ matrix.ext }}
+
+  upload-release-assets:
+    needs: [check, build-binaries]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          pattern: qtcloud-support-*
+          path: release-assets
+      - name: normalize asset names
+        run: |
+          # 缺哪个平台的产物就跳过那一行：二进制不是发布的必要条件，别为它把整条链拖红
+          [ -f release-assets/qtcloud-support-x86_64-unknown-linux-gnu/qtcloud-support ] && \
+            mv release-assets/qtcloud-support-x86_64-unknown-linux-gnu/qtcloud-support release-assets/qtcloud-support-linux-x86_64
+          [ -f release-assets/qtcloud-support-aarch64-apple-darwin/qtcloud-support ] && \
+            mv release-assets/qtcloud-support-aarch64-apple-darwin/qtcloud-support release-assets/qtcloud-support-macos-arm64
+          [ -f release-assets/qtcloud-support-x86_64-pc-windows-msvc/qtcloud-support.exe ] && \
+            mv release-assets/qtcloud-support-x86_64-pc-windows-msvc/qtcloud-support.exe release-assets/qtcloud-support-windows-x86_64.exe
+          chmod +x release-assets/qtcloud-support-linux-x86_64 release-assets/qtcloud-support-macos-arm64 2>/dev/null || true
+          ls -l release-assets
+      - name: ensure release exists
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --title "$RELEASE_TAG" --generate-notes
+      - name: mark prerelease when applicable
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          VERSION="${RELEASE_TAG#cli/}"
+          case "$VERSION" in
+            *-alpha.*|*-beta.*|*-rc.*)
+              gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --prerelease
+              ;;
+          esac
+      - name: upload release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          # 有多少传多少：缺一个平台的产物不该让这一步红掉
+          files=()
+          for f in release-assets/qtcloud-support-linux-x86_64 release-assets/qtcloud-support-macos-arm64 release-assets/qtcloud-support-windows-x86_64.exe; do
+            [ -f "$f" ] && files+=("$f")
+          done
+          if [ ${#files[@]} -eq 0 ]; then
+            echo "没有可上传的产物，跳过"; exit 0
+          fi
+          gh release upload "$RELEASE_TAG" "${files[@]}" --repo "$GITHUB_REPOSITORY" --clobber
+
+  publish-crate:
+    # 预发布也推 crates.io（`0.1.0-alpha.N` 是合法的 crates.io 版本）。
+    # 只等质量门：crates.io 发布不依赖二进制产物，别让 runner 排队或产物上传把发布卡住。
+    needs: [quality-gates]
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src/cli
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions-rust-lang/setup-rust-toolchain@v1
+      - name: publish to crates.io
+        env:
+          CRATE_NAME: qtcloud-support-cli
+          # token 在 Org level 配置，认两个名字
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CRATES_API_TOKEN || secrets.CARGO_REGISTRY_TOKEN }}
+        run: |
+          # 版本从 tag 现取：cli/v0.1.0-alpha.1 → 0.1.0-alpha.1（crates.io 的 API 不带 v 前缀）
+          VERSION="${GITHUB_REF_NAME#cli/v}"
+          echo "准备发布 ${CRATE_NAME}@${VERSION}"
+          # crates.io 要求带 User-Agent，不带会被 403 挡回（与 token 无关）。
+          AGENT="qtcloud-support-release (+https://github.com/quanttide/qtcloud-support)"
+          status="$(curl --silent --show-error --user-agent "$AGENT" --output /dev/null --write-out '%{http_code}' \
+            "https://crates.io/api/v1/crates/${CRATE_NAME}/${VERSION}")"
+          case "$status" in
+            200)
+              echo "${CRATE_NAME}@${VERSION} 已存在于 crates.io，跳过重复发布。"
+              ;;
+            404)
+              cargo publish --locked
+              ;;
+            *)
+              echo "无法确认 ${CRATE_NAME}@${VERSION} 是否已发布（HTTP ${status}）。" >&2
+              exit 1
+              ;;
+          esac
+
+      - name: mark pre-release
+        if: ${{ contains(github.ref_name, '-') }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # 预发布页可能还没被 upload-release-assets 建出来（两个 job 并行），
+          # 所以先 ensure 再标，别让这一步成为发布链的假红灯
+          gh release view "${GITHUB_REF_NAME}" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create "${GITHUB_REF_NAME}" --repo "$GITHUB_REPOSITORY" \
+              --title "qtcloud-support ${GITHUB_REF_NAME}" --generate-notes --prerelease
+          gh release edit "${GITHUB_REF_NAME}" --repo "$GITHUB_REPOSITORY" --prerelease

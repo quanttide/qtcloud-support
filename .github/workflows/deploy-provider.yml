@@ -1,0 +1,187 @@
+# 部署 provider：推送 provider/* tag（如 provider/v0.1.0）时先过质量门禁，
+# 再构建镜像推 ACR，最后 Terraform apply 到阿里云 FC，回读三处收工。
+#
+# 前置条件：
+#   - ACR 仓库 quanttide/qtcloud-support-provider 由 CI 的 Build & Push 那一步自己落地（个人版 ACR，无需手工建）
+#   - OSS 状态桶 quanttide-terraform-state 已存在（状态键 qtcloud-support/provider.tfstate）
+# 所需 secrets（org 级）：ALIYUN_ACCESS_KEY_ID / ALIYUN_ACCESS_KEY_SECRET /
+#   ALIYUN_ACR_USERNAME / ALIYUN_ACR_PASSWORD / ALIYUN_ACR_REGISTRY
+#
+# 状态与 site / lite 分开（key=qtcloud-support/provider.tfstate）：三个流水线可能同时跑，
+# 共用一条 state 会互相覆盖对方新建的资源记录。
+#
+# 镜像 tag 用 <版本>-<短commit>，不复用同一串：FC 对同一 tag 不重拉镜像，
+# 同版本重发会停在老镜像上。
+#
+# 本版只有服务骨架与身份回查（/healthz、/version、/me）；数据桶 qtcloud-support-provider
+# 已按约定建好并为下一版的数据面对象预留，这一版不往里写对象。
+
+name: Deploy Provider
+
+on:
+  push:
+    tags:
+      - 'provider/**'
+
+concurrency:
+  group: deploy-qtcloud-support-provider
+  cancel-in-progress: false
+
+env:
+  TF_VAR_region: cn-hangzhou
+  TF_VAR_environment: prod
+  TF_STATE_BUCKET: quanttide-terraform-state
+  TF_STATE_KEY: qtcloud-support/provider.tfstate
+  ACR_NAMESPACE: quanttide
+  PROVIDER_IMAGE: qtcloud-support-provider
+
+jobs:
+  quality-gate:
+    name: Vet & Test
+    runs-on: ubuntu-latest
+    env:
+      # 自有 module 走 git 直连：代理与 sumdb 对新版本 tag 有收录延迟，
+      # 返回 404 时门禁会红在下载而不是代码上。
+      GOPRIVATE: github.com/quanttide/*
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: src/provider/go.mod
+
+      - name: Vet
+        working-directory: src/provider
+        run: go vet ./...
+
+      - name: Test
+        working-directory: src/provider
+        run: go test ./... -count=1
+
+  version-gate:
+    name: Version & CHANGELOG
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # tag、internal/version、CHANGELOG 三处对不上就别发：线上 /version 查不出自己是谁最麻烦
+      - name: Check tag / version / CHANGELOG agree
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          VERSION="${RELEASE_TAG#provider/v}"
+          test -n "$VERSION" || { echo "expected provider/vX.Y.Z, got $RELEASE_TAG" >&2; exit 1; }
+          grep -Fq "var Version = \"$VERSION\"" src/provider/internal/version/version.go
+          grep -Fq "## [provider/v$VERSION]" src/provider/CHANGELOG.md
+
+  build-image:
+    name: Build & Push Image
+    runs-on: ubuntu-latest
+    needs: [quality-gate, version-gate]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Resolve Image Tag
+        id: image
+        run: |
+          VERSION="${GITHUB_REF_NAME#provider/}"
+          echo "tag=${VERSION}-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login to ACR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ secrets.ALIYUN_ACR_REGISTRY }}
+          username: ${{ secrets.ALIYUN_ACR_USERNAME }}
+          password: ${{ secrets.ALIYUN_ACR_PASSWORD }}
+
+      - name: Build and Push
+        uses: docker/build-push-action@v6
+        with:
+          context: src/provider
+          push: true
+          # FC 3.0 的镜像优化器不认 unknown/unknown 平台字段，必须关掉 attestation
+          provenance: false
+          sbom: false
+          tags: ${{ secrets.ALIYUN_ACR_REGISTRY }}/${{ env.ACR_NAMESPACE }}/${{ env.PROVIDER_IMAGE }}:${{ steps.image.outputs.tag }}
+
+  deploy:
+    name: Terraform Apply
+    runs-on: ubuntu-latest
+    needs: build-image
+    timeout-minutes: 30
+    env:
+      ALICLOUD_ACCESS_KEY: ${{ secrets.ALIYUN_ACCESS_KEY_ID }}
+      ALICLOUD_SECRET_KEY: ${{ secrets.ALIYUN_ACCESS_KEY_SECRET }}
+      ALICLOUD_ACCESS_KEY_ID: ${{ secrets.ALIYUN_ACCESS_KEY_ID }}
+      ALICLOUD_ACCESS_KEY_SECRET: ${{ secrets.ALIYUN_ACCESS_KEY_SECRET }}
+      ALICLOUD_REGION_ID: cn-hangzhou
+      # provider 运行时访问数据桶的 AK/SK（注入 FC 环境变量；会明文落 tfstate）
+      TF_VAR_oss_access_key_id: ${{ secrets.ALIYUN_ACCESS_KEY_ID }}
+      TF_VAR_oss_access_key_secret: ${{ secrets.ALIYUN_ACCESS_KEY_SECRET }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Resolve Image Name
+        run: |
+          VERSION="${GITHUB_REF_NAME#provider/}"
+          IMAGE="${{ secrets.ALIYUN_ACR_REGISTRY }}/${ACR_NAMESPACE}/${PROVIDER_IMAGE}:${VERSION}-${GITHUB_SHA::7}"
+          echo "TF_VAR_image=${IMAGE}" >> "$GITHUB_ENV"
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: '1.15.8'
+
+      - name: Terraform Init
+        working-directory: manifests/terraform
+        run: |
+          terraform init -input=false \
+            -backend-config="bucket=${{ env.TF_STATE_BUCKET }}" \
+            -backend-config="key=${{ env.TF_STATE_KEY }}" \
+            -backend-config="region=${{ env.TF_VAR_region }}"
+
+      - name: Terraform Validate
+        working-directory: manifests/terraform
+        run: terraform validate -no-color
+
+      - name: Terraform Plan
+        working-directory: manifests/terraform
+        run: |
+          terraform plan -input=false -no-color -out=tfplan \
+            -target=alicloud_oss_bucket.data \
+            -target=alicloud_oss_bucket_acl.data \
+            -target=alicloud_ram_role.fc \
+            -target=alicloud_fcv3_function.this \
+            -target=alicloud_fcv3_trigger.http
+
+      - name: Terraform Apply
+        working-directory: manifests/terraform
+        run: terraform apply -input=false -no-color tfplan
+
+      # 回读：只看部署日志不算完。健康检查还不够——FC 换镜像有几十秒的排水期，
+      # 刚 apply 完旧实例仍在应答，所以要以 /version 报出本次版本为准。
+      - name: Read back
+        working-directory: manifests/terraform
+        env:
+          EXPECTED_VERSION: ${{ github.ref_name }}
+        run: |
+          WANT="${EXPECTED_VERSION#provider/v}"
+          URL=$(terraform output -raw fc_http_url)
+          echo "函数地址：$URL，期望版本：$WANT"
+          for i in $(seq 1 30); do
+            GOT=$(curl -fsS "${URL%/}/version" 2>/dev/null | sed -n 's/.*"version":"\([^"]*\)".*/\1/p')
+            if [ "$GOT" = "$WANT" ]; then
+              echo "版本对上：$GOT"
+              curl -fsS "${URL%/}/healthz"
+              exit 0
+            fi
+            echo "第 $i 次仍报 ${GOT:-无响应}，等 10 秒"
+            sleep 10
+          done
+          echo "5 分钟内 /version 一直不是 $WANT，实例没换过来" >&2
+          exit 1

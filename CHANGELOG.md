@@ -9,6 +9,9 @@
 - `docs/dev-guide`：补客户端分端（studio=B 端 / lite=内外部 C 端，代填是权限不是端的属性）与设计纪律八条；仓库结构与当前状态同步实况
 - `CONTRIBUTING.md` 新增：提交规则从 `AGENTS.md` 分解而来；`AGENTS.md` 收敛为指向领域仓与本仓 CONTRIBUTING 的指引
 - 初始版本：新增 `apps/qtcloud-support`、`packages/quanttide-support-toolkit`、`examples/default` 子模块
+- `src/provider` 服务端骨架（`provider/v*` 待发，网关前缀 `/qtcloud-support`）：Go 单二进制 + FC 3.0，只开 `/healthz`、`/version`、`/me`（身份回查经身份云，不本地验签）；`file` 与 `oss` 两个存储驱动同轮落齐（`Config.Path` 随驱动变、对象键单独 `Key`）；数据桶 `qtcloud-support-provider`、FC 函数 `qtcloud-support-prod`、状态键 `qtcloud-support/provider.tfstate` 由 `manifests/terraform/{oss,fc}.tf` 与 `deploy-provider.yml` 建
+- `src/cli` 命令行骨架（`cli/v*` 待发）：crate `qtcloud-support-cli`、二进制 `qtcloud-support`，命令面只有 `version` 与 `whoami`（经网关 `/me` 查身份云账号，凭据读共享凭据文件），全局 `--api-base`；`release-cli.yml` 出三平台二进制与 crates.io 包
+- `manifests/terraform/main.tf` 增 provider 侧变量（`image`、`oss_data_bucket`、`oss_endpoint`、`oss_access_key_id/secret`、`api_base_url`、`fc_memory`、`fc_timeout`）并增 `outputs.tf`；alicloud provider 约束抬到 `~> 1.240`（FC 3.0 资源所需）；`deploy-site.yml` / `deploy-lite.yml` 补 `TF_VAR_image` 与 OSS 凭证占位，避免同一 root 里缺必需变量
 
 ### Changed
 - 定位改为「库存」：本仓是内部工作台，用户是内部支持人员；外部客户面归 `qtsupport`（货架）。`docs/dev-guide` 客户端分端表由 studio（B 端）/ lite（C 端）改为内部/外部两侧，`docs/user-guide` 与 `README` 同步

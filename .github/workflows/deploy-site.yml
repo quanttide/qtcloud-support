@@ -37,6 +37,10 @@ jobs:
       TF_STATE_KEY: qtcloud-support/terraform.tfstate
       ALICLOUD_ACCESS_KEY: ${{ secrets.ALIYUN_ACCESS_KEY_ID }}
       ALICLOUD_SECRET_KEY: ${{ secrets.ALIYUN_ACCESS_KEY_SECRET }}
+      # site 不建 FC，但同一 root 的变量仍要赋值；target 不触及 provider 资源
+      TF_VAR_image: unused-by-site
+      TF_VAR_oss_access_key_id: ${{ secrets.ALIYUN_ACCESS_KEY_ID }}
+      TF_VAR_oss_access_key_secret: ${{ secrets.ALIYUN_ACCESS_KEY_SECRET }}
       TF_SITE_TARGETS: >-
         -target=alicloud_oss_bucket.site
         -target=alicloud_cdn_domain_new.site
