@@ -33,6 +33,12 @@ variable "oss_lite_bucket_name" {
   default     = "qtcloud-support-lite"
 }
 
+variable "oss_docs_bucket" {
+  description = "产品文档 docs 桶名（OSS 全局唯一；静态网站模式）"
+  type        = string
+  default     = "qtcloud-support-docs"
+}
+
 # ── provider（服务端端位）需要的变量 ────────────────────────────────
 
 variable "image" {

@@ -13,7 +13,10 @@ src/provider/     # 服务端（Go 单二进制 + FC 3.0：/healthz、/version�
 docs/user-guide/  # 使用方式
 docs/dev-guide/   # 开发原则与路线
 manifests/mcp/    # WorkBuddy 连接器资产包（MCP + token；工具对照 provider 路由）
+docs/README.md                   # 文档站首页与入口导航
+docs/myst.yml                    # MyST 文档站配置
 docs/api-references/provider.md  # 服务端接口参考（含 FAQ 领域模型与服务蓝图）
+docs/api-references/cli.md       # 命令行参考（骨架命令、共享凭据与三板块命令面）
 ```
 
 ## 端位
@@ -38,8 +41,13 @@ provider 与 cli 本版只立骨架：服务端只有 `/healthz`、`/version`、
 | `lite/*` | `deploy-lite.yml` | `qtcloud-support-lite` / `lite.support.cloud.quanttide.com` |
 | `provider/*` | `deploy-provider.yml` | 镜像 `qtcloud-support-provider` → FC 函数 `qtcloud-support-prod`（状态键 `qtcloud-support/provider.tfstate`） |
 | `cli/*` | `release-cli.yml` | GitHub Release 三平台二进制 + crates.io `qtcloud-support-cli` |
+| `docs/*` | `deploy-docs.yml` | `qtcloud-support-docs` / `docs.support.cloud.quanttide.com` |
 
 版本号由用户定；IaC 见 `manifests/terraform/`。
+
+## 文档站
+
+`docs/` 用 MyST Markdown 写，推 `docs/v<版本>` 触发 `deploy-docs.yml`：构建 MyST HTML → terraform 只 apply docs 资源（桶、CDN、DNS）→ 上传 OSS → 刷新 CDN；线上 [docs.support.cloud.quanttide.com](https://docs.support.cloud.quanttide.com)。首次部署只建桶 / CDN / DNS，单域名证书绑定 CDN 后再单独 apply `https_force`。
 
 ## 版本规划
 

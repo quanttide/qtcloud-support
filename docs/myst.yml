@@ -1,0 +1,26 @@
+version: 1
+project:
+  title: 量潮客户支持云文档
+  description: qtcloud-support 的文档：使用方式、开发原则、provider 接口与命令行参考。
+  keywords: [量潮, 客户支持云, 工单, 解决方案, 服务蓝图]
+  authors:
+    - name: 量潮科技
+  license: CC-BY-4.0
+  github: https://github.com/quanttide/qtcloud-support
+  source: https://github.com/quanttide/qtcloud-support/tree/main/docs
+  toc:
+    - file: README.md
+    - title: 使用指南
+      children:
+        - file: user-guide/index.md
+    - title: 开发指南
+      children:
+        - file: dev-guide/index.md
+    - title: API 参考
+      children:
+        - file: api-references/provider.md
+        - file: api-references/cli.md
+site:
+  template: book-theme
+  options:
+    folders: true

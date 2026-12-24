@@ -3,6 +3,8 @@
 ## [Unreleased]
 
 ### Added
+- `docs` 端位首版（`docs/v0.1.0-alpha.1`）：`docs/README.md` 与 `docs/myst.yml` 建 MyST 文档站，收录用户指南、开发指南、provider 与 CLI 接口参考；`.github/workflows/deploy-docs.yml` 与 `manifests/terraform/docs.tf` 遵循同族惯例，推 `docs/*` tag 构建并上线到 `docs.support.cloud.quanttide.com`（桶 `qtcloud-support-docs`、CDN、DNS，首次部署不含 `https_force`）
+- `docs/api-references/cli.md`：命令行参考首版（草案）——已实现的 `version`／`whoami`（`cli/v0.1.0-alpha.1`）、全局 `--api-base`、环境变量与共享凭据口径、输出与退出码，以及正式版三板块命令与 provider 端点的映射
 - `manifests/mcp/`：WorkBuddy 连接器资产包（`connector-meta.json`、`mcp.json`、`token-schema.json`、`icon.svg`、`skills/qtcloud-support-workbench/SKILL.md`）——工具一一对应 `src/provider` 的骨架、工单、问答与服务蓝图路由（`/healthz` 不作工具暴露），未新增语义；`auth_mode=token` 走 qtcloud-auth `qtpat_` 令牌；MCP Server、网关 `/qtcloud-support/mcp` 与正式图标待补，见 `manifests/mcp/README.md`
 - 板块三定名**服务蓝图（Service Blueprint）**，资源 `/blueprint` 取代 `atlas`：横轴是阶段（stages，有序）、纵轴是四条泳道（customer / frontstage / backstage / support，可见线划开前台上后台下）、节点挂 FAQ、缺口挂能力缺口、关系两条轴（层级边 ＋ 时序边）；读接口四条一律派生（`GET /blueprint`、`/blueprint/missing`、`/blueprint/stages/{stage}`、`/blueprint/nodes/{node}`），维护接口五组改骨架（阶段／节点／关系／问答挂载／缺口状态流转）；对象键 `blueprint/skeleton.json`、`nodes/`、`relations/`、`gaps/` 写进 `CONTRIBUTING.md`；`docs/api-references/provider.md` 第 6 节整节重写并带「蓝图节点 ↔ FAQ slug ↔ 工单」关联示例
 - `docs/api-references/provider.md`：服务端接口参考首版（草案）——三板块的端点表、基础约定与错误码表，问答资源定名 `/faqs/` 并定义 **FAQ 领域模型**（一个问题一条、`conditions` 适用条件分叉、`confidence` 未确认/已确认、在位与退位、`published` 上架、`usage_count` 只由埋点自增）；五个端位 ROADMAP 与 `TODO.md` 的问答资源名同步改 `faqs`

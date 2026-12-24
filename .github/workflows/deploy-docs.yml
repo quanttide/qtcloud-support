@@ -1,0 +1,152 @@
+# 发布产品文档 docs：推送 docs/* tag 时构建 MyST 文档站，
+# 先 Terraform apply 文档站资源，再上传 OSS 桶 qtcloud-support-docs 并刷新 CDN。
+#
+# 链路：
+#   docs/* tag → myst build --html → Terraform 只 apply docs 资源
+#   → ossutil cp → OSS 桶（静态网站托管）
+#   → CDN（docs.support.cloud.quanttide.com）→ 用户浏览器
+#
+# 状态：与 site / lite / provider workflow 共用 qtcloud-support/terraform.tfstate，
+# 各 workflow 只 -target 自己的资源，避免全量 apply 牵连对方。
+#
+# 证书：首次部署只建桶 / CDN / DNS；acme.sh 签发单域名证书并绑定 CDN 后，
+# 再单独 apply https_force（本 workflow 不含该资源）。
+#
+# 所需 secrets（org 级）：ALIYUN_ACCESS_KEY_ID / ALIYUN_ACCESS_KEY_SECRET
+
+name: Deploy Docs
+
+on:
+  push:
+    tags:
+      - 'docs/**'
+
+concurrency:
+  group: deploy-docs-support
+  cancel-in-progress: false
+
+env:
+  OSS_BUCKET: qtcloud-support-docs
+  OSS_ENDPOINT: oss-cn-hangzhou.aliyuncs.com
+  CDN_DOMAIN: docs.support.cloud.quanttide.com
+  TF_STATE_BUCKET: quanttide-terraform-state
+  TF_STATE_KEY: qtcloud-support/terraform.tfstate
+  TF_VAR_region: cn-hangzhou
+  TF_VAR_environment: prod
+
+jobs:
+  deploy:
+    name: Build Docs & Deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      ALICLOUD_ACCESS_KEY: ${{ secrets.ALIYUN_ACCESS_KEY_ID }}
+      ALICLOUD_SECRET_KEY: ${{ secrets.ALIYUN_ACCESS_KEY_SECRET }}
+      ALICLOUD_ACCESS_KEY_ID: ${{ secrets.ALIYUN_ACCESS_KEY_ID }}
+      ALICLOUD_ACCESS_KEY_SECRET: ${{ secrets.ALIYUN_ACCESS_KEY_SECRET }}
+      ALICLOUD_REGION_ID: cn-hangzhou
+      # docs 不建 FC，但同一 root 的变量仍要赋值；target 不触及 provider 资源
+      TF_VAR_image: unused-by-docs
+      TF_VAR_oss_access_key_id: ${{ secrets.ALIYUN_ACCESS_KEY_ID }}
+      TF_VAR_oss_access_key_secret: ${{ secrets.ALIYUN_ACCESS_KEY_SECRET }}
+      TF_DOCS_TARGETS: >-
+        -target=alicloud_oss_bucket.docs
+        -target=alicloud_cdn_domain_new.docs
+        -target=alicloud_cdn_domain_config.docs_private_back
+        -target=alicloud_cdn_domain_config.docs_root_rewrite
+        -target=alicloud_alidns_record.docs
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Install MyST
+        run: npm install -g mystmd
+
+      - name: Build
+        working-directory: docs
+        run: myst build --html
+
+      # 深链 404 由首页兜底
+      - name: Add 404 page
+        working-directory: docs
+        run: cp _build/html/index.html _build/html/404.html
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: '1.15.8'
+
+      - name: Terraform Init
+        working-directory: manifests/terraform
+        run: |
+          terraform init -input=false \
+            -backend-config="bucket=${{ env.TF_STATE_BUCKET }}" \
+            -backend-config="key=${{ env.TF_STATE_KEY }}" \
+            -backend-config="region=${{ env.TF_VAR_region }}"
+
+      - name: Terraform Validate
+        working-directory: manifests/terraform
+        run: terraform validate -no-color
+
+      - name: Terraform Plan
+        working-directory: manifests/terraform
+        run: terraform plan -input=false -no-color ${{ env.TF_DOCS_TARGETS }} -out=tfplan
+
+      - name: Terraform Apply
+        working-directory: manifests/terraform
+        run: terraform apply -input=false -no-color tfplan
+
+      - name: Setup ossutil
+        uses: manyuanrong/setup-ossutil@v3.0
+        with:
+          endpoint: ${{ env.OSS_ENDPOINT }}
+          access-key-id: ${{ secrets.ALIYUN_ACCESS_KEY_ID }}
+          access-key-secret: ${{ secrets.ALIYUN_ACCESS_KEY_SECRET }}
+
+      # OSS 网站托管默认不把 /a/b 回落到 /a/b/index.html；MyST 的链接是
+      # 无扩展名的目录路径，这里用 ossutil v2 的 API 补上 SupportSubDir。
+      # 凭据走 OSS_ 环境变量：命令行 -i/-k 在 CI 里取不到值。
+      - name: Enable subdirectory index
+        run: |
+          curl -sSL -o /tmp/ossutil2.zip https://gosspublic.alicdn.com/ossutil/v2/2.2.1/ossutil-2.2.1-linux-amd64.zip
+          unzip -q /tmp/ossutil2.zip -d /tmp/ossutil2
+          /tmp/ossutil2/ossutil-2.2.1-linux-amd64/ossutil api put-bucket-website \
+            --bucket "$OSS_BUCKET" --region "$TF_VAR_region" --endpoint "$OSS_ENDPOINT" \
+            --website-configuration '{"IndexDocument":{"Suffix":"index.html","SupportSubDir":true,"Type":"0"},"ErrorDocument":{"Key":"404.html"}}'
+        env:
+          OSS_ACCESS_KEY_ID: ${{ secrets.ALIYUN_ACCESS_KEY_ID }}
+          OSS_ACCESS_KEY_SECRET: ${{ secrets.ALIYUN_ACCESS_KEY_SECRET }}
+
+      # 页面短缓存；_assets/ 文件名带哈希，长缓存；入口文件 no-cache
+      - name: Upload pages
+        run: ossutil cp docs/_build/html/ oss://${{ env.OSS_BUCKET }}/ -r -f --meta "Cache-Control:public,max-age=300"
+
+      - name: Upload hashed assets
+        run: ossutil cp docs/_build/html/_assets/ oss://${{ env.OSS_BUCKET }}/_assets/ -r -f --meta "Cache-Control:public,max-age=31536000"
+
+      - name: Upload entry files
+        run: |
+          ossutil cp docs/_build/html/index.html oss://${{ env.OSS_BUCKET }}/index.html -f --meta "Cache-Control:no-cache"
+          ossutil cp docs/_build/html/404.html oss://${{ env.OSS_BUCKET }}/404.html -f --meta "Cache-Control:no-cache"
+
+      - name: Refresh CDN
+        run: |
+          pip install aliyun-python-sdk-cdn
+          python -c "
+          from aliyunsdkcore.client import AcsClient
+          from aliyunsdkcdn.request.v20180510.RefreshObjectCachesRequest import RefreshObjectCachesRequest
+          import os
+          cli = AcsClient(os.environ['ALIYUN_ACCESS_KEY_ID'], os.environ['ALIYUN_ACCESS_KEY_SECRET'], 'cn-hangzhou')
+          req = RefreshObjectCachesRequest()
+          req.set_ObjectPath('https://${{ env.CDN_DOMAIN }}/')
+          req.set_ObjectType('Directory')
+          cli.do_action_with_exception(req)
+          "
+        env:
+          ALIYUN_ACCESS_KEY_ID: ${{ secrets.ALIYUN_ACCESS_KEY_ID }}
+          ALIYUN_ACCESS_KEY_SECRET: ${{ secrets.ALIYUN_ACCESS_KEY_SECRET }}
