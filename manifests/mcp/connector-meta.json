@@ -1,0 +1,27 @@
+{
+  "id": "qtcloud-support",
+  "source": "qtcloud-support",
+  "version": "0.1.0",
+  "name": "量潮客户支持云",
+  "name_zh": "量潮客户支持云",
+  "name_en": "QuantTide Support Cloud",
+  "type": "mcp",
+  "auth_mode": "token",
+  "description": "在量潮客户支持云处理工单与工作日志、整理并上架问答条目（FAQ），以及维护服务蓝图与能力缺口。",
+  "description_zh": "在量潮客户支持云处理工单与工作日志、整理并上架问答条目（FAQ），以及维护服务蓝图与能力缺口。",
+  "description_en": "Operate QuantTide Support Cloud: handle tickets and work logs, curate and publish FAQ entries, and maintain the service blueprint and capability gaps.",
+  "examples_zh": [
+    "列一下现在待应答的工单",
+    "帮我提交一张工单：客户 H 问代金券怎么用、怎么挣",
+    "把工单 2026-09-01#1 确认过的日志提炼成问答并上架",
+    "看看服务蓝图里还有哪些未闭环的能力缺口",
+    "最近的问答里有哪些还没上架"
+  ],
+  "examples_en": [
+    "List the tickets waiting for a reply",
+    "Submit a ticket for customer H asking how vouchers work",
+    "Promote the confirmed work log of ticket 2026-09-01#1 into a published FAQ",
+    "Show the open capability gaps in the service blueprint",
+    "Which recent FAQs are not published yet?"
+  ]
+}

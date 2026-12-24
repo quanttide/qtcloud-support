@@ -1,0 +1,21 @@
+{
+  "title": "连接量潮客户支持云",
+  "title_en": "Connect to QuantTide Support Cloud",
+  "description": "登录量潮云账号，在账号中心的「访问令牌」页建一个长期令牌，粘贴到这里。令牌由 qtcloud-auth 签发，与量潮课堂等用的是同一套账号，撤销即时生效；凭证只保存在本机 ~/.workbuddy 目录，不会上传云端。",
+  "description_en": "Sign in to your QuantTide Cloud account, create a long-lived token under Access Tokens, and paste it here. The token is issued by qtcloud-auth and stored locally under ~/.workbuddy; it is never uploaded.",
+  "docUrl": "https://lite.auth.cloud.quanttide.com/",
+  "docLabel": "如何获取访问令牌？",
+  "docLabel_en": "How to get an access token?",
+  "fields": [
+    {
+      "key": "QTCLOUD_SUPPORT_TOKEN",
+      "label": "访问令牌",
+      "label_en": "Access token",
+      "type": "password",
+      "required": true,
+      "placeholder": "qtpat_ 开头的长期令牌",
+      "placeholder_en": "Long-lived token starting with qtpat_",
+      "description": "以 Authorization: Bearer 形式提交。登录账号中心后点「访问令牌」建令牌，明文只显示一次；长期有效（最长 3650 天），可随时在账号中心撤销。工单读面、写面与蓝图维护均按令牌回查身份云，不另在请求里填身份字段。"
+    }
+  ]
+}

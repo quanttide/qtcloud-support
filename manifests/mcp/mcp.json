@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "qtcloud-support": {
+      "type": "streamableHttp",
+      "url": "https://api.quanttide.com/qtcloud-support/mcp",
+      "headers": {
+        "Authorization": "Bearer ${QTCLOUD_SUPPORT_TOKEN}"
+      },
+      "timeout": 60000
+    }
+  }
+}
