@@ -39,6 +39,10 @@ provider 与 cli 本版只立骨架：服务端只有 `/healthz`、`/version`、
 
 版本号由用户定；IaC 见 `manifests/terraform/`。
 
+## 版本规划
+
+预发布晋级（alpha → beta → rc → 正式版）的四段判据与待办见 [`TODO.md`](TODO.md)；每个端位的正式版计划见各端位的 `ROADMAP.md`（`src/{provider,cli,lite,site,studio}/ROADMAP.md`）。
+
 ## 关联仓库
 
 - `qtsupport`（原对外门户/货架）：2026-12 下线，仓库已归档到 [quanttide-archive/qtsupport](https://github.com/quanttide-archive/qtsupport)。对外提交与取用改经本仓 provider 接口（`https://api.quanttide.com/qtcloud-support`），不另立面向客户的门户

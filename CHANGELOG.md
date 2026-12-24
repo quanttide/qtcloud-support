@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Added
+- 版本规划落盘：仓根 `TODO.md` 写 0.1.0 线的预发布晋级四段（alpha → beta → rc → 正式版，各段判据、五条阻塞缺陷口径、观察期与自举），五个端位各一份 `ROADMAP.md` 写正式版计划——三个板块（工单 / 总结问答 / 全景图）在 provider、cli、lite、site、studio 各自的交付条目、待定与不做的事；README 增「版本规划」一节导航
+
 ### Removed
 - `qtsupport` 门户下线并归档（仓库转移到 `quanttide-archive/qtsupport`）：本仓成为唯一的提交面与数据面，对外提交与取用一律经 provider 接口（`https://api.quanttide.com/qtcloud-support`），不另立面向客户的门户；README、docs/user-guide、docs/dev-guide（原客户端分端表改为「接口与展现面」）、src/lite 与 src/site 的 README 同步
 
